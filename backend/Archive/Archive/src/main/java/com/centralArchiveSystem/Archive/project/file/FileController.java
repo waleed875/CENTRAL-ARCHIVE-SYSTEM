@@ -87,7 +87,7 @@ public class FileController {
         }
         var response=ResponseEntity.ok().contentType(media).header(HttpHeaders.CONTENT_DISPOSITION,
                 ContentDisposition.attachment().filename(fileService.downloadFileName(id),StandardCharsets.UTF_8).build().toString())
-                .header(HttpHeaders.X_CONTENT_TYPE_OPTIONS, "nosniff");
+                .header("X-Content-Type-Options", "nosniff");
         if (metadata.sizeBytes()!=null && metadata.sizeBytes()>=0) response.contentLength(metadata.sizeBytes());
         return response.body(body);
     }
