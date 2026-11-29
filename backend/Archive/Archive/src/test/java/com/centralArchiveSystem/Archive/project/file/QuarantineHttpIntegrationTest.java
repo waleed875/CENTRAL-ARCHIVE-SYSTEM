@@ -189,6 +189,53 @@ class QuarantineHttpIntegrationTest {
     }
 
     @Test
+    void manuallyVerifiedUnknownBinCanBeReleasedOnlyAsInertAttachment() throws Exception {
+        UUID organization = UUID.randomUUID(), project = UUID.randomUUID(), fileId = UUID.randomUUID();
+        byte[] bytes = new byte[]{0x01, 0x23, 0x45, 0x67, (byte) 0x89, (byte) 0xab};
+        String checksum = java.util.HexFormat.of().formatHex(
+                java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+        String bucket = minioConfig.getBucket();
+        String objectKey = "ci/quarantine-manual-release/" + UUID.randomUUID() + "/legacy.bin";
+        minio.uploadRaw(new java.io.ByteArrayInputStream(bytes), bucket, objectKey,
+                "application/octet-stream", bytes.length);
+        try {
+            jdbc.update("INSERT INTO core.organizations(id,name,code,type) VALUES (?,?,?,'COMPANY')",
+                    organization, "Manual Release Org", organization.toString());
+            jdbc.update("""
+                INSERT INTO project.projects(id,project_uid,organization_id,project_number,name,year)
+                VALUES (?,?,?,?,?,2026)
+                """, project, UUID.randomUUID(), organization, "Q-MANUAL", "Legacy binary");
+            jdbc.update("""
+                INSERT INTO project.files(id,project_id,original_name,stored_name,bucket_name,
+                    object_key,status,source_type,quarantine_reason,size_bytes,checksum_sha256)
+                VALUES (?,?,?,?,?,?,'QUARANTINED','MIGRATION','Unclassified legacy format',?,?)
+                """, fileId, project, "legacy.bin", "legacy.bin", bucket,
+                    objectKey, bytes.length, checksum);
+            String admin = "Bearer " + token("system_admin");
+            String reader = "Bearer " + token("read_only");
+
+            mvc.perform(post("/api/v1/admin/quarantine/{id}/review", fileId)
+                            .header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"decision\":\"RELEASE_MANUAL\",\"note\":\"Scanned offline in isolated workstation\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.fileStatus").value("ACTIVE"));
+            assertEquals("application/octet-stream", jdbc.queryForObject(
+                    "SELECT mime_type FROM project.files WHERE id=?", String.class, fileId));
+            assertEquals("RELEASE_MANUAL", jdbc.queryForObject(
+                    "SELECT decision FROM project.quarantine_reviews WHERE file_id=?", String.class, fileId));
+            mvc.perform(get("/api/v1/files/{id}/download", fileId)
+                            .header("Authorization", reader))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Content-Type", "application/octet-stream"))
+                    .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("attachment")))
+                    .andExpect(content().bytes(bytes));
+        } finally {
+            minio.deleteFile(bucket, objectKey);
+        }
+    }
+
+    @Test
     void mismatchedChecksumBlocksReleaseAndDoesNotCreateDecisionRow() throws Exception {
         UUID organization = UUID.randomUUID(), project = UUID.randomUUID(), fileId = UUID.randomUUID();
         byte[] bytes = "%PDF-1.4\\n%%EOF\\n"
