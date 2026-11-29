@@ -61,8 +61,7 @@ export function QuarantinedFiles(){
        <button type="button" className="btn btn-gold btn-sm" onClick={()=>{setReview(file);setDecision("KEEP");setNote("");setManualAttested(false);setError("")}}>مراجعة القرار</button>
        <Link className="btn btn-quiet btn-sm" href={"/projects/"+file.projectId}>عرض المشروع</Link>
        <a className="btn btn-outline btn-sm" rel="nofollow"
-        href={"/api/backend/api/v1/admin/quarantine/"+encodeURIComponent(file.id)+"/download"}
-        download={"quarantine-"+file.id+".bin"}>
+        href={"/api/backend/api/v1/admin/quarantine/"+encodeURIComponent(file.id)+"/download"}>
          <Download size={15}/> تنزيل للمراجعة
        </a>
      </div></td>
@@ -100,7 +99,7 @@ export function QuarantinedFiles(){
    </form>
   </Modal>}
   <div className="section-gap">
-   <div className="hint"><ShieldAlert size={16}/> ملف .bin نسخة خام للتنزيل والفحص خارج النظام. لا تغيّر امتداده ولا تفتحه على جهاز العمل. استخدم الإفراج الآلي للأنواع التي يستطيع النظام فحصها، أو الإفراج اليدوي بعد فحصه في بيئة معزولة؛ كلا القرارين يُسجل في سجل المراجعة.</div>
+   <div className="hint"><ShieldAlert size={16}/> يُنزّل الملف باسمه وامتداده الأصليين لمساعدتك على التعرف إليه وفحصه. يبقى معزولًا داخل النظام حتى تسجيل قرار المدير. افحص الملف قبل فتحه ولا تشغّل أي ملف تنفيذي.</div>
   </div>
  </>;
 }
