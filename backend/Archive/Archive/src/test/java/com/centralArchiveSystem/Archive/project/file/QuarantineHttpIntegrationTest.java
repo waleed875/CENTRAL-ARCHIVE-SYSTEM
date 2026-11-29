@@ -209,10 +209,18 @@ class QuarantineHttpIntegrationTest {
                 INSERT INTO project.files(id,project_id,original_name,stored_name,bucket_name,
                     object_key,status,source_type,quarantine_reason,size_bytes,checksum_sha256)
                 VALUES (?,?,?,?,?,?,'QUARANTINED','MIGRATION','Unclassified legacy format',?,?)
-                """, fileId, project, "legacy.bin", "legacy.bin", bucket,
+                """, fileId, project, "legacy.exe", "legacy.bin", bucket,
                     objectKey, bytes.length, checksum);
             String admin = "Bearer " + token("system_admin");
             String reader = "Bearer " + token("read_only");
+
+            mvc.perform(get("/api/v1/admin/quarantine/{id}/download", fileId)
+                            .header("Authorization", admin))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Content-Type", "application/octet-stream"))
+                    .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("legacy.exe")))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                    .andExpect(content().bytes(bytes));
 
             mvc.perform(post("/api/v1/admin/quarantine/{id}/review", fileId)
                             .header("Authorization", admin)
@@ -229,7 +237,8 @@ class QuarantineHttpIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(header().string("Content-Type", "application/octet-stream"))
                     .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("attachment")))
-                    .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString(".bin")))
+                    .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("legacy.exe")))
+                    .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("legacy.exe.bin"))))
                     .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                     .andExpect(content().bytes(bytes));
         } finally {
