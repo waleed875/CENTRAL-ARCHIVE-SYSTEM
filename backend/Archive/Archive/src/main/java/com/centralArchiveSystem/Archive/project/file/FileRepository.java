@@ -53,6 +53,15 @@ public interface FileRepository extends JpaRepository<FileEntity, UUID> {
            countQuery = "SELECT COUNT(f) " + QUARANTINE_WHERE)
     Page<FileEntity> findAccessibleQuarantined(@Param("maxLevelOrder") Integer maxLevelOrder,
                                                Pageable pageable);
+
+    @Query(value = """
+        SELECT EXISTS (
+          SELECT 1 FROM project.quarantine_reviews
+          WHERE file_id = :fileId AND decision = 'RELEASE_MANUAL'
+        )
+        """, nativeQuery = true)
+    boolean hasManualQuarantineRelease(@Param("fileId") UUID fileId);
+
     @Query("""
         SELECT f FROM FileEntity f WHERE f.projectId=:projectId
           AND ((UPPER(:status)='DELETED' AND f.deletedAt IS NOT NULL)
