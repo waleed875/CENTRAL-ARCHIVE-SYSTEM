@@ -229,6 +229,8 @@ class QuarantineHttpIntegrationTest {
                     .andExpect(status().isOk())
                     .andExpect(header().string("Content-Type", "application/octet-stream"))
                     .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("attachment")))
+                    .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString(".bin")))
+                    .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                     .andExpect(content().bytes(bytes));
         } finally {
             minio.deleteFile(bucket, objectKey);

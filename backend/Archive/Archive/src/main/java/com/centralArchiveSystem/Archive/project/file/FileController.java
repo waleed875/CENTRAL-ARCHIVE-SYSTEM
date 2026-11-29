@@ -86,7 +86,8 @@ public class FileController {
             catch (IllegalArgumentException ignored) { /* Retain the safe binary fallback. */ }
         }
         var response=ResponseEntity.ok().contentType(media).header(HttpHeaders.CONTENT_DISPOSITION,
-                ContentDisposition.attachment().filename(metadata.originalName(),StandardCharsets.UTF_8).build().toString());
+                ContentDisposition.attachment().filename(fileService.downloadFileName(id),StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff");
         if (metadata.sizeBytes()!=null && metadata.sizeBytes()>=0) response.contentLength(metadata.sizeBytes());
         return response.body(body);
     }
