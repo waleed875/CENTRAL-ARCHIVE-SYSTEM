@@ -120,7 +120,8 @@ public class QuarantineService {
             throw new IllegalArgumentException("اكتب قرارًا ومبررًا من 12 إلى 1000 حرف");
         }
         String decision = request.decision().trim().toUpperCase(Locale.ROOT);
-        if (!"KEEP".equals(decision) && !"RELEASE".equals(decision)) {
+        if (!"KEEP".equals(decision) && !"RELEASE".equals(decision)
+                && !"RELEASE_MANUAL".equals(decision)) {
             throw new IllegalArgumentException("قرار المراجعة غير مدعوم");
         }
         FileEntity file = files.lockFile(id)
@@ -130,8 +131,15 @@ public class QuarantineService {
             throw new EntityNotFoundException("Quarantined file not found");
         }
         checkAccess(file);
-        if ("RELEASE".equals(decision)) {
-            verifyBeforeRelease(file);
+        if ("RELEASE".equals(decision) || "RELEASE_MANUAL".equals(decision)) {
+            if ("RELEASE_MANUAL".equals(decision)) {
+                verifyManualReleaseIntegrity(file);
+                // Unsupported legacy types are preserved as inert binary attachments.
+                // The original content and object key remain unchanged.
+                file.setMimeType("application/octet-stream");
+            } else {
+                verifyBeforeRelease(file);
+            }
             file.setStatus("ACTIVE");
             // Retain the original isolation reason for downstream forensic audit.
             files.saveAndFlush(file);
@@ -142,6 +150,45 @@ public class QuarantineService {
             VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """, UUID.randomUUID(), id, currentUser.userId(), decision, request.note().trim());
         return new ReviewResult(id, decision, file.getStatus());
+    }
+
+    /**
+     * Manual release is an administrator attestation for legacy content that
+     * cannot be classified automatically. Verify that MinIO still contains the
+     * exact non-empty object recorded at migration time before making it active.
+     */
+    private void verifyManualReleaseIntegrity(FileEntity file) {
+        String expectedChecksum = file.getChecksumSha256();
+        if (expectedChecksum == null || !expectedChecksum.matches("[a-fA-F0-9]{64}")) {
+            throw new BusinessRuleException("لا يمكن الإفراج اليدوي دون بصمة SHA-256 أصلية معروفة");
+        }
+        long expectedSize = file.getSizeBytes() == null ? -1 : file.getSizeBytes();
+        if (expectedSize < 1 || expectedSize > MAX_REVIEW_BYTES) {
+            throw new BusinessRuleException("حجم الملف غير صالح للإفراج اليدوي؛ أبقه معزولًا");
+        }
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            long copied = 0;
+            try (InputStream input = new DigestInputStream(
+                    minio.downloadFile(file.getBucketName(), file.getObjectKey()), digest)) {
+                byte[] block = new byte[65536];
+                int count;
+                while ((count = input.read(block)) != -1) {
+                    copied += count;
+                    if (copied > MAX_REVIEW_BYTES || copied > expectedSize) {
+                        throw new BusinessRuleException("حجم الملف المخزن غير متطابق مع السجل");
+                    }
+                }
+            }
+            if (copied != expectedSize || !MessageDigest.isEqual(
+                    HexFormat.of().parseHex(expectedChecksum), digest.digest())) {
+                throw new BusinessRuleException("فشل تطابق الحجم أو بصمة SHA-256؛ يبقى الملف معزولًا");
+            }
+        } catch (BusinessRuleException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new BusinessRuleException("تعذر التحقق من سلامة الملف؛ لا يمكن الإفراج عنه");
+        }
     }
 
     private void verifyBeforeRelease(FileEntity file) {
