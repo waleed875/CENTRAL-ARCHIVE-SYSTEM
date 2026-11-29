@@ -16,7 +16,7 @@ This is a real migration of a synthetic restored database, NOT a test of the use
 - Both `parentId` and documented `parent_id` request fields. Non-company roots and wrong parents remain invalid.
 - Create data-entry and read-only users over HTTP, then authenticate those new accounts and retrieve their profiles.
 - Create/read/edit/delete standalone draft projects associated with each of the four organization types. Confirm GET 404, database removal and retained DELETE audit entries.
-- Refuse read-only writes and deletion of under-review, approved, archived and imported projects.
+- Refuse read-only writes and deletion of under-review, approved and imported projects.
 - Add/remove a member and test project deletion guards; upload/download/soft-delete/restore real file bytes; preserve the historical-file project deletion guard.
 - Create a stored encrypted legacy source, create/run/poll a migration batch, compare migrated files byte-for-byte, correct an incomplete migrated project and submit it through HTTP.
 - Repeat migration to check project/file idempotence; compare source-table fingerprints before and after.
