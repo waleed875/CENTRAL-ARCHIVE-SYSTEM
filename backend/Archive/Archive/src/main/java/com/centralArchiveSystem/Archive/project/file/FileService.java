@@ -332,6 +332,15 @@ public class FileService {
         }
     }
 
+    public String downloadFileName(UUID id) {
+        FileEntity file = getAccessibleFile(id);
+        if ("MIGRATION".equals(file.getSourceType())
+                && fileRepository.hasManualQuarantineRelease(id)) {
+            return file.getOriginalName() + ".bin";
+        }
+        return file.getOriginalName();
+    }
+
     public InputStream downloadFileRange(UUID id, long offset, long length) {
         FileEntity file = getAccessibleFile(id);
         if (offset < 0 || length <= 0 || file.getSizeBytes() == null ||
