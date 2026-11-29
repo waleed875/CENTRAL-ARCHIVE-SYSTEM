@@ -185,9 +185,9 @@ public class BranchPackageController {
         if (value.contains("confidentiality") || value.contains("clearance")) {
             return "تعذر الاستيراد: مستوى سرية المشروع أو أحد الملفات غير متوافق مع الصلاحيات أو الربط المحدد";
         }
-        if (value.contains("latest") || value.contains("approved") || value.contains("archived")
+        if (value.contains("latest") || value.contains("approved")
                 || value.contains("rejected")) {
-            return "اختر أحدث إصدار من مشروع معتمد أو مؤرشف أو مرفوض قبل إضافة إصدار جديد";
+            return "اختر أحدث إصدار من مشروع معتمد أو مرفوض قبل إضافة إصدار جديد";
         }
         if (value.contains("project number") || value.contains("must match") || value.contains("year")) {
             return "تعذر إضافة الإصدار: يجب تطابق الجهة ورقم المشروع والسنة مع المشروع الذي اخترته";

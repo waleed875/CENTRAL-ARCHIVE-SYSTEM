@@ -41,6 +41,7 @@ public class EnumCatalog {
         values.put(SORT_DIRECTIONS, List.of(SORT_DIRECTION_ASC, SORT_DIRECTION_DESC));
         List<String> activity = new ArrayList<>(List.of("PROJECT_CREATED", "PROJECT_IMPORTED",
                 "PROJECT_SUBMITTED_FOR_REVIEW", "PROJECT_CORRECTION_REQUESTED", "PROJECT_REJECTED",
+                // Retain this legacy event code so historical activity records remain readable.
                 "PROJECT_APPROVED", "PROJECT_ARCHIVED", "FILE_UPLOADED"));
         for (BranchPackage.PackageStatus status : BranchPackage.PackageStatus.values()) {
             activity.add("PACKAGE_" + status.name());

@@ -74,10 +74,8 @@ public class DataEntryProductivityService {
               COUNT(DISTINCT a.project_uid) FILTER
                   (WHERE a.status = 'APPROVED') AS approved,
               COUNT(DISTINCT a.project_uid) FILTER
-                  (WHERE a.status = 'ARCHIVED') AS archived,
-              COUNT(DISTINCT a.project_uid) FILTER
                   (WHERE a.status NOT IN
-                   ('DRAFT','NEEDS_CORRECTION','UNDER_REVIEW','APPROVED','ARCHIVED')) AS other
+                   ('DRAFT','NEEDS_CORRECTION','UNDER_REVIEW','APPROVED')) AS other
             FROM core.users u
             JOIN core.user_roles ur ON ur.user_id = u.id
             JOIN core.roles r ON r.id = ur.role_id
@@ -95,7 +93,6 @@ public class DataEntryProductivityService {
                 rs.getLong("drafts"),
                 rs.getLong("review"),
                 rs.getLong("approved"),
-                rs.getLong("archived"),
                 rs.getLong("other")
         ));
 
@@ -131,10 +128,8 @@ public class DataEntryProductivityService {
               COUNT(DISTINCT a.project_uid) FILTER
                   (WHERE a.status = 'APPROVED') AS approved,
               COUNT(DISTINCT a.project_uid) FILTER
-                  (WHERE a.status = 'ARCHIVED') AS archived,
-              COUNT(DISTINCT a.project_uid) FILTER
                   (WHERE a.status NOT IN
-                   ('DRAFT','NEEDS_CORRECTION','UNDER_REVIEW','APPROVED','ARCHIVED')) AS other
+                   ('DRAFT','NEEDS_CORRECTION','UNDER_REVIEW','APPROVED')) AS other
             FROM core.users u
             LEFT JOIN attributed a ON a.creator_id = u.id
             WHERE u.id = :userId
@@ -143,7 +138,7 @@ public class DataEntryProductivityService {
                 rs.getObject("user_id", UUID.class), rs.getString("username"),
                 rs.getString("full_name"), rs.getString("status"), rs.getLong("projects"),
                 rs.getLong("drafts"), rs.getLong("review"), rs.getLong("approved"),
-                rs.getLong("archived"), rs.getLong("other")
+                rs.getLong("other")
         ));
     }
 

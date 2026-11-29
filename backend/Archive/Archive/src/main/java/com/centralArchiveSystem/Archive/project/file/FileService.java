@@ -438,8 +438,7 @@ public class FileService {
         }
         if (project.getStatus() == Project.ProjectStatus.UNDER_REVIEW
                 || project.getStatus() == Project.ProjectStatus.REJECTED
-                || project.getStatus() == Project.ProjectStatus.APPROVED
-                || project.getStatus() == Project.ProjectStatus.ARCHIVED) {
+                || project.getStatus() == Project.ProjectStatus.APPROVED) {
             throw new IllegalStateException(
                     "Project files cannot be modified when project status is " + project.getStatus());
         }

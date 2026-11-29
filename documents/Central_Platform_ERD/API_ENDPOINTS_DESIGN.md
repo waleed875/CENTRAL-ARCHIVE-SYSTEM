@@ -51,7 +51,7 @@ response, so a client builds its dropdowns from the server instead of keeping it
 {
   "success": true,
   "data": {
-    "projectStatus": ["DRAFT", "IMPORTED", "UNDER_REVIEW", "NEEDS_CORRECTION", "REJECTED", "APPROVED", "ARCHIVED"],
+    "projectStatus": ["DRAFT", "IMPORTED", "UNDER_REVIEW", "NEEDS_CORRECTION", "REJECTED", "APPROVED"],
     "dataCompletionStatus": ["COMPLETE", "INCOMPLETE"],
     "projectSourceType": ["MANUAL", "BRANCH_PACKAGE", "MIGRATION"],
     "userStatus": ["ACTIVE", "DISABLED", "LOCKED"],
@@ -404,7 +404,7 @@ Response: 204 No Content
 | `system_admin` | مدير النظام | إدارة المستخدمين والأدوار والجهات والنظام والصلاحيات الحساسة |
 | `central_data_entry` | مدخل بيانات مركزي | إنشاء المشاريع وتعديلها وإضافة الملفات من داخل المركز |
 | `auditor` | مدقق | مراجعة المشاريع والملفات ثم الاعتماد أو طلب الاستكمال/الرفض |
-| `archive_officer` | مسؤول أرشفة | تنفيذ وإدارة عمليات أرشفة المشاريع |
+| `archive_officer` | مسؤول ملفات الأرشيف | الاطلاع على الملفات وفق مستوى السرية المصرح به |
 | `import_officer` | مسؤول استيراد | استيراد الحزم إلى النظام المركزي |
 | `export_officer` | مسؤول تصدير | تصدير المشاريع والملفات والحزم |
 | `read_only` | مستخدم قراءة فقط | استعراض البيانات المسموح بها بدون تعديل |
@@ -596,7 +596,6 @@ Response: 204 No Content (soft deactivation)
 | PATCH | `/projects/:id/request-correction` | Request correction | auditor+ |
 | PATCH | `/projects/:id/approve` | Approve project | auditor+ |
 | PATCH | `/projects/:id/reject` | Reject project | auditor+ |
-| PATCH | `/projects/:id/archive` | Archive project | system_admin, archive_officer |
 | GET | `/projects/search` | Full-text search | Yes |
 | GET | `/projects/stats` | Dashboard statistics | Yes |
 
@@ -607,7 +606,7 @@ Query:
   ?organization_id=uuid
   &project_type_id=uuid
   &confidentiality_level_id=uuid
-  &status=DRAFT|IMPORTED|UNDER_REVIEW|NEEDS_CORRECTION|APPROVED|ARCHIVED
+  &status=DRAFT|IMPORTED|UNDER_REVIEW|NEEDS_CORRECTION|REJECTED|APPROVED
   &source_type=MANUAL|BRANCH_PACKAGE|MIGRATION
   &year=2025
   &project_uid=uuid (all versions of same project)
@@ -716,7 +715,7 @@ Response: {
 Request (all fields optional, depends on current status):
   DRAFT / NEEDS_CORRECTION: all metadata fields editable
   UNDER_REVIEW: limited to notes, description
-  APPROVED / ARCHIVED: read-only, must use new-version endpoint
+  APPROVED: read-only, must use new-version endpoint
 
   {
     "organization_id": "uuid?",
@@ -741,7 +740,7 @@ Errors: 422 if status does not allow editing
 
 ### POST /projects/:id/new-version
 
-Creates a new version of an APPROVED or ARCHIVED project.
+Creates a new version of an APPROVED or REJECTED project.
 
 ```
 Request: {
@@ -778,7 +777,7 @@ Logic:
 Response: [{
   "id": "uuid",
   "version_no": 1,
-  "status": "ARCHIVED",
+  "status": "APPROVED",
   "is_latest_version": false,
   "created_by": { "id": "uuid", "full_name": "string" },
   "approved_by": { "id": "uuid", "full_name": "string" },
@@ -830,14 +829,6 @@ Response: 200 OK { status: "REJECTED", review_notes: "..." }
 Errors: 422 if current status is not UNDER_REVIEW
 ```
 
-### PATCH /projects/:id/archive
-
-```
-Request: {} (no body needed)
-Response: 200 OK { status: "ARCHIVED" }
-Errors: 422 if current status is not APPROVED
-```
-
 ### GET /projects/search
 
 ```
@@ -865,8 +856,7 @@ Response: {
     "IMPORTED": 120,
     "UNDER_REVIEW": 30,
     "NEEDS_CORRECTION": 15,
-    "APPROVED": 800,
-    "ARCHIVED": 240
+    "APPROVED": 1040
   },
   "by_source_type": {
     "MANUAL": 600,
@@ -916,7 +906,7 @@ Request: {
   "notes": "string?"
 }
 Response: 201 Created
-Errors: 422 if project is APPROVED/ARCHIVED (immutable)
+Errors: 422 if project is APPROVED (immutable)
 ```
 
 ### PATCH /projects/:projectId/members/:id
@@ -930,7 +920,7 @@ Response: 200 OK
 
 ```
 Response: 204 No Content
-Errors: 422 if project is APPROVED/ARCHIVED
+Errors: 422 if project is APPROVED
 ```
 
 ---

@@ -20,7 +20,7 @@ The project progress indicator displays three stages only:
 2. **قيد المراجعة** — submitted to an auditor.
 3. **معتمد** — approved by an auditor.
 
-Correction and rejection are outcomes/actions around the review stage, not additional progress stages. `ARCHIVED` remains a persisted/administrative status for existing records and archive handling, but it is not shown as a fourth step in the three-stage progress indicator. This preserves existing records and APIs while simplifying the user-facing workflow.
+Correction and rejection are outcomes/actions around the review stage, not additional progress stages. `APPROVED` is the final project status; separate archival storage and retention policies do not change the project status.
 
 ## 3. Status transition table
 
@@ -33,8 +33,7 @@ Correction and rejection are outcomes/actions around the review stage, not addit
 | `UNDER_REVIEW` | Approve | `APPROVED` | system_admin or auditor |
 | `UNDER_REVIEW` | Reject | `REJECTED` | system_admin or auditor; rejection reason required |
 | `REJECTED` | Reopen for correction | `NEEDS_CORRECTION` | system_admin or central_data_entry; latest version only |
-| `APPROVED`, `ARCHIVED`, or `REJECTED` | Create next version | new row in `DRAFT` | system_admin or central_data_entry; source must be latest version |
-| `APPROVED` | Archive | `ARCHIVED` | system_admin or archive_officer; retained for legacy/administrative handling |
+| `APPROVED` or `REJECTED` | Create next version | new row in `DRAFT` | system_admin or central_data_entry; source must be latest version |
 
 Unsupported transitions must be rejected by the backend with a business-rule response. Hiding a button in the frontend is not an authorization control.
 

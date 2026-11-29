@@ -178,7 +178,6 @@ public class DashboardService {
             case NEEDS_CORRECTION -> "PROJECT_CORRECTION_REQUESTED";
             case REJECTED -> "PROJECT_REJECTED";
             case APPROVED -> "PROJECT_APPROVED";
-            case ARCHIVED -> "PROJECT_ARCHIVED";
         };
     }
 

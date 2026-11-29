@@ -183,7 +183,7 @@ def project_cases():
     app.IDS['input_draft']=pid
     for change in ({'name':' '},{'projectNumber':''},{'year':2101},{'organizationId':ABSENT}):
         verify('draft update '+str(change),'PATCH',f'{ROOT}/projects/{pid}',change,table='project.projects')
-    for action in ('submit-for-review','approve','archive'):
+    for action in ('submit-for-review','approve'):
         verify('incomplete draft '+action,'PATCH',f'{ROOT}/projects/{pid}/{action}',expected=422,table='project.projects')
     verify('empty correction note','PATCH',f'{ROOT}/projects/{pid}/request-correction',{'review_notes':' '},expected=400,table='project.projects')
     verify('empty rejection reason','PATCH',f'{ROOT}/projects/{pid}/reject',{'rejection_reason':''},expected=400,table='project.projects')
@@ -191,9 +191,9 @@ def project_cases():
     verify('empty export','POST',ROOT+'/export/packages',{'projectIds':[]},expected=400)
     verify('null export item','POST',ROOT+'/export/packages',{'projectIds':[None]},expected=400)
     verify('nonexistent export project','POST',ROOT+'/export/packages',{'projectIds':[ABSENT]},expected=404)
-    archived=app.IDS['review_project']
-    verify('edit archived project','PATCH',f'{ROOT}/projects/{archived}',{'name':'Should not change'},expected=422,table='project.projects')
-    verify('delete archived project','DELETE',f'{ROOT}/projects/{archived}',expected=422,table='project.projects')
+    approved=app.IDS['review_project']
+    verify('edit approved project','PATCH',f'{ROOT}/projects/{approved}',{'name':'Should not change'},expected=422,table='project.projects')
+    verify('delete approved project','DELETE',f'{ROOT}/projects/{approved}',expected=422,table='project.projects')
 
 
 def upload_cases():

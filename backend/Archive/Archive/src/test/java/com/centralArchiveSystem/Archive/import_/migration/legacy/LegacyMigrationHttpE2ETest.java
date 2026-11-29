@@ -544,9 +544,9 @@ class LegacyMigrationHttpE2ETest {
 
     /**
      * A migrated project arrives INCOMPLETE with a list of fields the legacy row did not supply, so
-     * it must be correctable. ARCHIVED would refuse every write -- file upload, metadata edit,
-     * soft delete and member changes all reject it -- and the missing-fields list would then have
-     * nothing to be filled in against. This asserts the status that keeps the project editable.
+     * it must be correctable. A terminal approval state would refuse writes, and the missing-fields
+     * list would then have nothing to be filled in against. This asserts the status that keeps the
+     * project editable.
      */
     @Test
     void migratedProjectStaysEditableSoItsMissingFieldsCanBeFilledIn() throws Exception {

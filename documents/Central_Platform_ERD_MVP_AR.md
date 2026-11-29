@@ -261,7 +261,7 @@ erDiagram
 | `system_admin` | مدير النظام | إدارة المستخدمين والأدوار والجهات والنظام والصلاحيات الحساسة |
 | `central_data_entry` | مدخل بيانات مركزي | إنشاء المشاريع وتعديلها وإضافة الملفات من داخل المركز |
 | `auditor` | مدقق | مراجعة المشاريع والملفات ثم الاعتماد أو طلب الاستكمال/الرفض |
-| `archive_officer` | مسؤول أرشفة | تنفيذ وإدارة عمليات أرشفة المشاريع |
+| `archive_officer` | مسؤول ملفات الأرشيف | الاطلاع على ملفات الأرشيف وفق مستوى السرية المصرح به |
 | `import_officer` | مسؤول استيراد | استيراد الحزم إلى النظام المركزي |
 | `export_officer` | مسؤول تصدير | تصدير المشاريع والملفات والحزم |
 | `read_only` | مستخدم قراءة فقط | استعراض البيانات المسموح بها بدون تعديل |
@@ -341,7 +341,7 @@ erDiagram
 | `notes` | `TEXT` | `NULL` | ملاحظات عامة. |
 | `table_of_contents` | `TEXT` | `NULL` | جدول محتويات نصي حر في MVP. |
 | `keywords` | `TEXT` | `NULL` | كلمات مفتاحية للبحث. |
-| `status` | `VARCHAR(40)` | `CHECK` | إحدى القيم: `DRAFT`, `IMPORTED`, `UNDER_REVIEW`, `NEEDS_CORRECTION`, `REJECTED`, `APPROVED`, `ARCHIVED`. |
+| `status` | `VARCHAR(40)` | `CHECK` | إحدى القيم: `DRAFT`, `IMPORTED`, `UNDER_REVIEW`, `NEEDS_CORRECTION`, `REJECTED`, `APPROVED`. |
 | `data_completion_status` | `VARCHAR(40)` | `NULL` | `COMPLETE`, `INCOMPLETE`، أو `NULL` حسب الحاجة. |
 | `review_notes` | `TEXT` | `NULL` | ملاحظات المدقق أو سبب طلب التصحيح. |
 | `source_type` | `VARCHAR(40)` | `CHECK` | إحدى القيم: `MANUAL`, `BRANCH_PACKAGE`, `MIGRATION`. |
@@ -559,7 +559,7 @@ erDiagram
 2. تفحص الحزمة عبر `package_uuid` و`package_hash` و`manifest_hash` قبل الاستيراد.
 3. تدخل المشاريع المستوردة بالحالة `status = IMPORTED`، ولا تعتمد مباشرة.
 4. يراجع المدقق الجهة، والبيانات الوصفية، والكادر، والملفات، والتصنيف، والسرية.
-5. عند الاعتماد تصبح الحالة `APPROVED` أو `ARCHIVED` حسب قرار العمل.
+5. عند الاعتماد تصبح الحالة `APPROVED`، وهي الحالة النهائية للمشروع.
 6. أي تعديل جوهري لاحق ينتج Version جديدًا بدل تعديل النسخة القديمة مباشرة.
 7. تسجل كل حركة مهمة في `audit_logs` قدر الإمكان.
 

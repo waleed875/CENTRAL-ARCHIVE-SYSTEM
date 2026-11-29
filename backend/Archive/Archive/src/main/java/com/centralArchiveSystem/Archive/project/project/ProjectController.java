@@ -112,12 +112,6 @@ public class ProjectController {
     public ResponseEntity<ApiResponse<ProjectResponse>> reopenRejected(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.success(projectService.reopenRejected(id), "Project reopened for correction"));
     }
-    @PatchMapping("/{id}/archive")
-    @PreAuthorize("hasAnyRole('system_admin', 'archive_officer')")
-    @Operation(summary = "Archive an approved project")
-    public ResponseEntity<ApiResponse<ProjectResponse>> archive(@PathVariable UUID id) {
-        return ResponseEntity.ok(ApiResponse.success(projectService.archive(id), "Project archived"));
-    }
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('system_admin', 'central_data_entry')")
     @Operation(summary = "Remove a draft from active projects; retain logically deleted file history when required")

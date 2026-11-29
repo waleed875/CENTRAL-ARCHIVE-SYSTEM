@@ -2,7 +2,7 @@
   "info": {
     "name": "Central Archive - 03 Projects & Files",
     "_postman_id": "projects-files-collection-0003",
-    "description": "Projects, Project Members, and File management endpoints.\n\nBase URL: {{baseUrl}} (default http://localhost:8080)\n\n## First step\nRun **Setup > Login** once. It stores the token into `{{token}}` automatically. Bearer auth is configured at collection level.\n\n## File upload\nFile upload uses multipart/form-data: the file is sent as the `file` (single) or `files` (batch) field, and metadata (a `FileUploadRequest` JSON object) is sent as the `metadata` RequestPart field.\n\n## Project lifecycle\nDRAFT -> submit-for-review (UNDER_REVIEW) -> approve (APPROVED), reject (REJECTED), or request-correction (NEEDS_CORRECTION). APPROVED projects may then be archived (ARCHIVED).\n\n## Auto-captured IDs\nAfter **Create Project** / **Add Member** / **Upload File**, the ids are stored into `{{projectId}}`, `{{memberId}}`, `{{fileId}}` respectively.",
+    "description": "Projects, Project Members, and File management endpoints.\n\nBase URL: {{baseUrl}} (default http://localhost:8080)\n\n## First step\nRun **Setup > Login** once. It stores the token into `{{token}}` automatically. Bearer auth is configured at collection level.\n\n## File upload\nFile upload uses multipart/form-data: the file is sent as the `file` (single) or `files` (batch) field, and metadata (a `FileUploadRequest` JSON object) is sent as the `metadata` RequestPart field.\n\n## Project lifecycle\nDRAFT -> submit-for-review (UNDER_REVIEW) -> approve (APPROVED), reject (REJECTED), or request-correction (NEEDS_CORRECTION). APPROVED is the final project status.\n\n## Auto-captured IDs\nAfter **Create Project** / **Add Member** / **Upload File**, the ids are stored into `{{projectId}}`, `{{memberId}}`, `{{fileId}}` respectively.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -654,116 +654,6 @@
             },
             "description": "Reject a project under review. Requires system_admin or auditor."
           }
-        },
-        {
-          "name": "Archive Project",
-          "request": {
-            "method": "PATCH",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/projects/{{projectId}}/archive",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "projects",
-                "{{projectId}}",
-                "archive"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
-          "response": []
-        }
-,
-        {
-          "name": "Get Incomplete Project Report",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/projects/incomplete-report",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "projects",
-                "incomplete-report"
-              ]
-            }
-          },
-          "description": "system_admin only. Projects that entered the platform with a substituted mandatory field. A `year` of 1000 is the UNKNOWN_YEAR sentinel from a legacy record whose year was missing or implausible, and `missingFields` lists exactly which mandatory fields a migration had to substitute, so a reviewer knows what still needs a real value. Empty before any legacy migration runs.",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200', () => pm.response.to.have.status(200));",
-                  "const json = pm.response.json();",
-                  "const d = json && json.data ? json.data : json;",
-                  "pm.test('returns counts that match the rows', () => {",
-                  "  pm.expect(d.totalIncomplete).to.be.a('number');",
-                  "  pm.expect(d.projects).to.be.an('array');",
-                  "  pm.expect(d.projects.length).to.eql(d.totalIncomplete);",
-                  "  pm.expect(d.fieldCounts).to.be.an('array');",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "response": []
-        }
-      ]
-    },
-    {
-      "name": "Project Members",
-      "item": [
-        {
-          "name": "List Members",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/projects/{{projectId}}/members",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "projects",
-                "{{projectId}}",
-                "members"
-              ]
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ],
-          "response": []
         },
         {
           "name": "Add Member",

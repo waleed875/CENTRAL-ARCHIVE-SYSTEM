@@ -198,6 +198,8 @@ def project_body(number, organization=None, complete=False):
 
 
 def project_cases():
+    request('removed archived project status is rejected', 'GET',
+            '/api/v1/projects?status=ARCHIVED', expected=400)
     # Project creation works with each supported organization type, not only COMPANY.
     for kind in ('COMPANY','FACTORY','LINE','DEPARTMENT'):
         body = project_body('LIVE-P-' + kind, IDS[kind])
@@ -224,10 +226,10 @@ def project_cases():
     request('cannot delete under-review project', 'DELETE', '/api/v1/projects/' + pid, expected=422, actor='entry')
     request('approve real project', 'PATCH', f'/api/v1/projects/{pid}/approve')
     request('cannot delete approved project', 'DELETE', '/api/v1/projects/' + pid, expected=422)
-    request('archive real project', 'PATCH', f'/api/v1/projects/{pid}/archive')
-    request('cannot delete archived project', 'DELETE', '/api/v1/projects/' + pid, expected=422)
-    check('archived project retained after refused deletes',
-          sql(TARGET, f'SELECT status FROM project.projects WHERE id={q(pid)}::uuid') == 'ARCHIVED')
+    request('archive endpoint has been removed', 'PATCH', f'/api/v1/projects/{pid}/archive', expected=404)
+    request('cannot delete approved project', 'DELETE', '/api/v1/projects/' + pid, expected=422)
+    check('approved project retained after refused deletes',
+          sql(TARGET, f'SELECT status FROM project.projects WHERE id={q(pid)}::uuid') == 'APPROVED')
 
 
 def file_and_member_cases():

@@ -98,7 +98,6 @@ public class ProjectService {
             confidentialityAccessService.requireReadAccess(request.confidentialityLevelId());
         }
         if (project.getStatus() == Project.ProjectStatus.APPROVED
-                || project.getStatus() == Project.ProjectStatus.ARCHIVED
                 || project.getStatus() == Project.ProjectStatus.REJECTED) {
             throw new BusinessRuleException("لا يمكن تعديل مشروع حالته " + project.getStatus().describe()
                     + (project.getStatus() == Project.ProjectStatus.REJECTED
@@ -148,9 +147,8 @@ public class ProjectService {
         validateOrganizationReference(organizationId);
         validateProjectTypeReference(projectTypeId);
         if (original.getStatus() != Project.ProjectStatus.APPROVED
-                && original.getStatus() != Project.ProjectStatus.ARCHIVED
                 && original.getStatus() != Project.ProjectStatus.REJECTED) {
-            throw new BusinessRuleException("لا يمكن إنشاء إصدار جديد إلا من مشروع معتمد أو مؤرشف أو مرفوض. "
+            throw new BusinessRuleException("لا يمكن إنشاء إصدار جديد إلا من مشروع معتمد أو مرفوض. "
                     + "حالة المشروع الحالية: " + original.getStatus().describe());
         }
         if (!Boolean.TRUE.equals(original.getIsLatestVersion())) {
@@ -280,12 +278,6 @@ public class ProjectService {
         }
         project.setStatus(Project.ProjectStatus.NEEDS_CORRECTION);
         // Keep rejectionReason as immutable review history; correction instructions use reviewNotes.
-        return ProjectResponse.fromEntity(projectRepository.save(project));
-    }
-    public ProjectResponse archive(UUID id) {
-        Project project = requireAccessibleProject(id);
-        if (project.getStatus() != Project.ProjectStatus.APPROVED) throw new BusinessRuleException("لا يمكن أرشفة إلا المشاريع المعتمدة");
-        project.setStatus(Project.ProjectStatus.ARCHIVED);
         return ProjectResponse.fromEntity(projectRepository.save(project));
     }
     /**
@@ -481,7 +473,7 @@ public class ProjectService {
         for (Object[] row : projectRepository.countAccessibleByYear(organizationId, maxLevelOrder)) {
             byYear.put((Integer) row[0], ((Number) row[1]).longValue());
         }
-        return new ProjectStatsResponse(total, byStatus, byYear, total, byStatus.getOrDefault(Project.ProjectStatus.ARCHIVED.name(), 0L));
+        return new ProjectStatsResponse(total, byStatus, byYear, total);
     }
     private int normalizePage(int page) { return Math.max(page, 0); }
     private int normalizePageSize(int size) { return size < 1 ? 20 : Math.min(size, MAX_PAGE_SIZE); }

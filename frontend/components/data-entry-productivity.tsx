@@ -11,7 +11,7 @@ import type {PageData} from "@/lib/types";
 type EntryUser={
  userId:string;username:string;fullName:string;status:string;
  totalProjects:number;draftsAndCorrections:number;underReview:number;
- approved:number;archived:number;other:number
+ approved:number;other:number
 };
 type Summary={totalProjects:number;dataEntryUsers:number;users:EntryUser[]};
 type ProjectRow={
@@ -44,7 +44,7 @@ export function DataEntryProductivity(){
   <div className="stat-grid">
    <div className="stat-card"><div className="stat-icon"><FolderKanban size={22}/></div><div><span>إجمالي المشاريع التي أدخلتها</span><strong>{ownSummary.loading?"—":(ownSummary.data?.totalProjects??0).toLocaleString("ar")}</strong></div></div>
    <div className="stat-card"><div className="stat-icon"><ClipboardCheck size={22}/></div><div><span>قيد المراجعة</span><strong>{ownSummary.loading?"—":(ownSummary.data?.underReview??0).toLocaleString("ar")}</strong></div></div>
-   <div className="stat-card"><div className="stat-icon"><CheckCircle2 size={22}/></div><div><span>معتمد أو مؤرشف</span><strong>{ownSummary.loading?"—":((ownSummary.data?.approved??0)+(ownSummary.data?.archived??0)).toLocaleString("ar")}</strong></div></div>
+   <div className="stat-card"><div className="stat-icon"><CheckCircle2 size={22}/></div><div><span>معتمد</span><strong>{ownSummary.loading?"—":(ownSummary.data?.approved??0).toLocaleString("ar")}</strong></div></div>
   </div>
   <Panel title="قائمة مشاريعي" subtitle="قد لا تظهر المشاريع التي تتجاوز مستوى السرية المصرح لك به.">
    {ownProjects.error&&<Alert message={ownProjects.error}/>}
@@ -68,14 +68,13 @@ export function DataEntryProductivity(){
   <Panel title="المشاريع حسب مدخل البيانات" subtitle="يشمل أصحاب دور إدخال البيانات الحاليين حتى إذا كان الحساب معطّلًا أو لا يملك مشاريع. لا تظهر المشاريع التي تتجاوز تصريح السرية الخاص بك.">
    {summary.loading?<Loading/>:!summary.data?.users.length?<Empty title="لا توجد حسابات تحمل دور مدخل البيانات"/>:
     <div className="table-scroller"><table className="data-table"><thead><tr>
-     <th>مدخل البيانات</th><th>الإجمالي</th><th>مسودات وتصحيحات</th><th>قيد المراجعة</th><th>معتمد</th><th>مؤرشف</th><th>أخرى</th><th>إجراء</th>
+     <th>مدخل البيانات</th><th>الإجمالي</th><th>مسودات وتصحيحات</th><th>قيد المراجعة</th><th>معتمد</th><th>أخرى</th><th>إجراء</th>
     </tr></thead><tbody>{summary.data.users.map(u=><tr key={u.userId}>
      <td><strong>{u.fullName}</strong><span className="table-sub">@{u.username} · {u.status==="DISABLED"?"معطّل":u.status==="LOCKED"?"مقفل":"نشط"}</span></td>
      <td><strong>{u.totalProjects.toLocaleString("ar")}</strong></td>
      <td>{u.draftsAndCorrections.toLocaleString("ar")}</td>
      <td>{u.underReview.toLocaleString("ar")}</td>
      <td>{u.approved.toLocaleString("ar")}</td>
-     <td>{u.archived.toLocaleString("ar")}</td>
      <td>{u.other.toLocaleString("ar")}</td>
      <td><button type="button" className="btn btn-quiet btn-sm" onClick={()=>{setSelected(u);setPage(1)}}>عرض المشاريع <ArrowLeft size={14}/></button></td>
     </tr>)}</tbody></table></div>}

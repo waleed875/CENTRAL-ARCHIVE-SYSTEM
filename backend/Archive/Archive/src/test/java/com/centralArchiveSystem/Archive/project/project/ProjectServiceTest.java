@@ -48,7 +48,7 @@ class ProjectServiceTest {
     }
 
     @Test
-    void approvalReversalRejectsBlankReasonsAndArchivedVersions() {
+    void approvalReversalRejectsBlankReasonsAndProjectsThatAreNotApproved() {
         ProjectRepository repository = mock(ProjectRepository.class);
         Project project = baseProject();
         project.setStatus(Project.ProjectStatus.APPROVED);
@@ -57,16 +57,16 @@ class ProjectServiceTest {
                 mock(ConfidentialityAccessService.class));
 
         assertThrows(BusinessRuleException.class, () -> service.revokeApproval(project.getId(), "  "));
-        project.setStatus(Project.ProjectStatus.ARCHIVED);
+        project.setStatus(Project.ProjectStatus.DRAFT);
         assertThrows(BusinessRuleException.class, () -> service.revokeApproval(project.getId(), "reason"));
         verify(repository, never()).save(any(Project.class));
     }
 
     @Test
-    void administratorCanDeleteArchivedProjectWithShortNonBlankReason() {
+    void administratorCanDeleteApprovedProjectWithShortNonBlankReason() {
         ProjectRepository repository = mock(ProjectRepository.class);
         Project project = baseProject();
-        project.setStatus(Project.ProjectStatus.ARCHIVED);
+        project.setStatus(Project.ProjectStatus.APPROVED);
         when(repository.lockById(project.getId())).thenReturn(Optional.of(project));
         when(repository.findByProjectUidOrderByVersionNoAsc(project.getProjectUid()))
                 .thenReturn(java.util.List.of(project));
@@ -380,9 +380,8 @@ class ProjectServiceTest {
         when(confidentiality.currentMaxLevelOrder()).thenReturn(2);
         when(repository.countAccessibleLatest(organizationId, 2)).thenReturn(5L);
         when(repository.countAccessibleByStatus(organizationId, 2)).thenReturn(
-                java.util.List.of(
-                        new Object[]{Project.ProjectStatus.APPROVED, 3L},
-                        new Object[]{Project.ProjectStatus.ARCHIVED, 2L}
+                java.util.List.<Object[]>of(
+                        new Object[]{Project.ProjectStatus.APPROVED, 5L}
                 )
         );
         when(repository.countAccessibleByYear(organizationId, 2)).thenReturn(
@@ -397,8 +396,7 @@ class ProjectServiceTest {
 
         assertEquals(5L, stats.totalProjects());
         assertEquals(5L, stats.latestVersionCount());
-        assertEquals(2L, stats.archivedCount());
-        assertEquals(3L, stats.projectsByStatus().get("APPROVED"));
+        assertEquals(5L, stats.projectsByStatus().get("APPROVED"));
         assertEquals(4L, stats.projectsByYear().get(2026));
 
         verify(repository).countAccessibleLatest(organizationId, 2);

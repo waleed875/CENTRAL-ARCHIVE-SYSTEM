@@ -10,7 +10,7 @@ public final class ArabicEnumLabels {
     private static final Map<String, String> LABELS = Map.ofEntries(
         Map.entry("DRAFT", "مسودة"), Map.entry("IMPORTED", "مستورد"),
         Map.entry("UNDER_REVIEW", "قيد المراجعة"), Map.entry("NEEDS_CORRECTION", "يحتاج إلى تصحيح"),
-        Map.entry("REJECTED", "مرفوض"), Map.entry("APPROVED", "معتمد"), Map.entry("ARCHIVED", "مؤرشف"),
+        Map.entry("REJECTED", "مرفوض"), Map.entry("APPROVED", "معتمد"),
         Map.entry("COMPLETE", "مكتمل"), Map.entry("INCOMPLETE", "غير مكتمل"),
         Map.entry("MANUAL", "إدخال يدوي"), Map.entry("BRANCH_PACKAGE", "حزمة فرع"), Map.entry("MIGRATION", "ترحيل"),
         Map.entry("ACTIVE", "نشط"), Map.entry("DISABLED", "معطل"), Map.entry("LOCKED", "مقفل"), Map.entry("DELETED", "محذوف"),
