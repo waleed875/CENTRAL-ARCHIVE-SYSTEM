@@ -59,6 +59,21 @@ class PostgresSchemaIntegrationTest {
     }
 
     @Test
+    void manualQuarantineReleaseIsRecordedAsAnAllowedReviewDecision() {
+        Integer migrationCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '40' AND success = true",
+                Integer.class);
+        assertEquals(1, migrationCount);
+
+        String decisionConstraint = jdbcTemplate.queryForObject(
+                "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'project.quarantine_reviews'::regclass AND conname = 'quarantine_reviews_decision_check'",
+                String.class);
+        assertTrue(decisionConstraint.contains("RELEASE_MANUAL"));
+        assertTrue(decisionConstraint.contains("KEEP"));
+        assertTrue(decisionConstraint.contains("RELEASE"));
+    }
+
+    @Test
     void productionSearchIndexesAndPgTrgmExist() {
         Integer extensionCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM pg_extension WHERE extname = 'pg_trgm'",
