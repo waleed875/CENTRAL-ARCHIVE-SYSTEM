@@ -52,9 +52,8 @@ public class QuarantineController {
 
     @GetMapping("/{id}/download")
     public ResponseEntity<StreamingResponseBody> downloadForOfflineReview(@PathVariable UUID id) {
-        // The status, project and file confidentiality are verified again in
-        // openForForensicReview. The original executable suffix is never used
-        // in Content-Disposition, preventing inadvertent browser execution.
+        // Keep the quarantined bytes as an attachment, but preserve the source
+        // extension so an administrator can identify and scan the file.
         QuarantineService.Entry entry = quarantine.get(id);
         InputStream input = quarantine.openForForensicReview(id);
         StreamingResponseBody body = output -> {
@@ -63,12 +62,22 @@ public class QuarantineController {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
         headers.setContentDisposition(ContentDisposition.attachment()
-                .filename("quarantine-" + id + ".bin").build());
+                .filename(safeDownloadName(entry.originalName())).build());
         headers.setCacheControl(CacheControl.noStore());
         headers.set("X-Content-Type-Options", "nosniff");
         headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
         headers.set("X-Archive-Quarantine", "review-required");
         headers.setContentLength(entry.sizeBytes());
         return new ResponseEntity<>(body, headers, HttpStatus.OK);
+    }
+
+    private static String safeDownloadName(String originalName) {
+        if (originalName == null || originalName.isBlank()) return "legacy-file";
+        String name = originalName.replace('\\', '/').replaceAll("[\\p{Cntrl}]", "_");
+        int separator = name.lastIndexOf('/');
+        if (separator >= 0) name = name.substring(separator + 1);
+        name = name.trim();
+        if (name.isBlank() || ".".equals(name) || "..".equals(name)) return "legacy-file";
+        return name;
     }
 }
