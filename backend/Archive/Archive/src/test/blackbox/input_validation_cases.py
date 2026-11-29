@@ -191,9 +191,9 @@ def project_cases():
     verify('empty export','POST',ROOT+'/export/packages',{'projectIds':[]},expected=400)
     verify('null export item','POST',ROOT+'/export/packages',{'projectIds':[None]},expected=400)
     verify('nonexistent export project','POST',ROOT+'/export/packages',{'projectIds':[ABSENT]},expected=404)
-    archived=app.IDS['review_project']
-    verify('edit archived project','PATCH',f'{ROOT}/projects/{archived}',{'name':'Should not change'},expected=422,table='project.projects')
-    verify('delete archived project','DELETE',f'{ROOT}/projects/{archived}',expected=422,table='project.projects')
+    approved=app.IDS['review_project']
+    verify('edit approved project','PATCH',f'{ROOT}/projects/{approved}',{'name':'Should not change'},expected=422,table='project.projects')
+    verify('delete approved project','DELETE',f'{ROOT}/projects/{approved}',expected=422,table='project.projects')
 
 
 def upload_cases():

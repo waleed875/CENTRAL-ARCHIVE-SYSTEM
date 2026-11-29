@@ -191,7 +191,7 @@ backend/Archive/Archive/
 {
   "success": true,
   "data": {
-    "projectStatus": ["DRAFT", "IMPORTED", "UNDER_REVIEW", "NEEDS_CORRECTION", "REJECTED", "APPROVED", "ARCHIVED"],
+    "projectStatus": ["DRAFT", "IMPORTED", "UNDER_REVIEW", "NEEDS_CORRECTION", "REJECTED", "APPROVED"],
     "dataCompletionStatus": ["COMPLETE", "INCOMPLETE"],
     "projectSourceType": ["MANUAL", "BRANCH_PACKAGE", "MIGRATION"],
     "userStatus": ["ACTIVE", "DISABLED", "LOCKED"],

@@ -26,7 +26,6 @@ public final class ArabicApiMessages {
         Map.entry("Correction requested", "تم طلب التصحيح"),
         Map.entry("Project approved", "تم اعتماد المشروع"),
         Map.entry("Project rejected", "تم رفض المشروع"),
-        Map.entry("Project archived", "تمت أرشفة المشروع"),
         Map.entry("Project type created", "تم إنشاء نوع المشروع"),
         Map.entry("Project type updated", "تم تحديث نوع المشروع"),
         Map.entry("Member added", "تمت إضافة العضو"),

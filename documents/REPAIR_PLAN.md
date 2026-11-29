@@ -60,8 +60,8 @@ Status: COMPLETE
 - [x] Review organization visibility rules; do not enforce source-organization isolation for central users in the current MVP.
 - [x] Allow `read_only` users to view/download permitted data while retaining no write permissions.
 - [x] Add direct-object-reference tests for project and file access.
-- [x] Enforce project-member confidentiality checks and prevent member changes after APPROVED/ARCHIVED.
-- [x] Enforce project file immutability after APPROVED/ARCHIVED.
+- [x] Enforce project-member confidentiality checks and prevent member changes after APPROVED.
+- [x] Enforce project file immutability after APPROVED.
 
 ## Phase 4 - Documented Offline Package Workflow
 
@@ -115,7 +115,7 @@ The implementation must match `API_ENDPOINTS_DESIGN.md`: the central system rece
 ### Additional completed API alignment
 
 - [x] Allow imported projects to enter the documented central review workflow.
-- [x] Restrict new project versions to APPROVED/ARCHIVED projects, use max existing version + 1, attribute the current creator, and copy members without copying files.
+- [x] Restrict new project versions to APPROVED projects, use max existing version + 1, attribute the current creator, and copy members without copying files.
 - [x] Correct audit entity attribution/unwrapping for controller responses.
 - [x] Align project search with documented filters for type, confidentiality, source, project UID, creator, approver, and latest-version selection.
 - [x] Enforce organization hierarchy rules, safe deactivation, correct project counts, partial PATCH semantics, and database-level pagination filtering.
@@ -124,7 +124,7 @@ The implementation must match `API_ENDPOINTS_DESIGN.md`: the central system rece
 - [x] Make file metadata PATCH partial with a dedicated update DTO.
 - [x] Make project PATCH partial as documented.
 - [x] Restrict UNDER_REVIEW project edits to description/notes.
-- [x] Require new versions instead of editing APPROVED/ARCHIVED projects.
+- [x] Require new versions instead of editing APPROVED projects.
 - [x] Create real streamed export .pkg archives and make them downloadable.
 - [x] Validate project/file confidentiality before package export.
 - [x] Add stable archive instance UUID configuration for package manifests.

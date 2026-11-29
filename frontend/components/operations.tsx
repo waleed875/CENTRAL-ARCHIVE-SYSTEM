@@ -73,14 +73,14 @@ function Imports(){
  {canImportAsVersion&&selected.projectsCount===1&&<option value="version">إضافة الحزمة كإصدار جديد لمشروع موجود</option>}
  </select></Field>
  {importMode==="version"&&<div className="form-stack">
- <p className="hint">يتطلب النظام أحدث إصدار معتمد أو مؤرشف أو مرفوض، ومطابقة رقم المشروع وسنته والجهة ومستوى السرية. لن تُستبدل ملفات الإصدار السابق.</p>
+ <p className="hint">يتطلب النظام أحدث إصدار معتمد أو مرفوض، ومطابقة رقم المشروع وسنته والجهة ومستوى السرية. لن تُستبدل ملفات الإصدار السابق.</p>
  <Field label="البحث عن مشروع موجود"><div className="toolbar">
  <input value={targetSearchInput} onChange={e=>setTargetSearchInput(e.target.value)} placeholder="اسم المشروع أو رقمه"/>
  <button type="button" className="btn btn-outline" onClick={()=>{setTargetSearch(targetSearchInput);setTargetProjectId("")}}>بحث</button>
  </div></Field>
  <Field label="المشروع المستهدف"><select required value={targetProjectId} onChange={e=>setTargetProjectId(e.target.value)}>
  <option value="">اختر المشروع الصحيح</option>
- {targetProjects.data?.data.filter(p=>p.isLatestVersion&&["APPROVED","ARCHIVED","REJECTED"].includes(p.status)).map(p=>
+ {targetProjects.data?.data.filter(p=>p.isLatestVersion&&["APPROVED","REJECTED"].includes(p.status)).map(p=>
  <option key={p.id} value={p.id}>{p.name} — {p.projectNumber} — {p.year} — الإصدار {p.versionNo}</option>)}
  </select></Field>
  {targetProjects.error&&<Alert message={targetProjects.error}/>}

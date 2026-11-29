@@ -1054,10 +1054,9 @@ public class BranchPackageService {
         confidentialityAccessService.requireReadAccess(target.getConfidentialityLevelId());
         if (!Boolean.TRUE.equals(target.getIsLatestVersion())
                 || !java.util.Set.of(Project.ProjectStatus.APPROVED,
-                                   Project.ProjectStatus.ARCHIVED,
                                    Project.ProjectStatus.REJECTED).contains(target.getStatus())) {
             throw new IllegalArgumentException(
-                    "Only the latest approved, archived, or rejected project may receive a new version");
+                    "Only the latest approved or rejected project may receive a new version");
         }
         UUID targetOrganization = resolveOrganization(source, pkg, request);
         if (!target.getOrganizationId().equals(targetOrganization)

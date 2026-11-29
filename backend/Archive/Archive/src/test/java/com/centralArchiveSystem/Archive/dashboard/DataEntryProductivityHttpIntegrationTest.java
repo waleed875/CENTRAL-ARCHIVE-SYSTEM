@@ -83,7 +83,7 @@ class DataEntryProductivityHttpIntegrationTest {
         UUID highLevel = UUID.randomUUID();
         jdbc.update("INSERT INTO core.confidentiality_levels(id,code,name,level_order) VALUES (?,?,?,?)",
                 highLevel, "fixture_" + UUID.randomUUID(), "Restricted", 997);
-        project(UUID.randomUUID(),UUID.randomUUID(),1,creator.getId(),org,"ARCHIVED","MANUAL",true,highLevel);
+        project(UUID.randomUUID(),UUID.randomUUID(),1,creator.getId(),org,"APPROVED","MANUAL",true,highLevel);
         UUID discarded = UUID.randomUUID();
         project(discarded,UUID.randomUUID(),1,creator.getId(),org,"DRAFT","MANUAL",true,null);
         jdbc.update("UPDATE project.projects SET discarded_at=now(),is_latest_version=false WHERE id=?",discarded);

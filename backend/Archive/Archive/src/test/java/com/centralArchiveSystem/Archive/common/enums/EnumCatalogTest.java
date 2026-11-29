@@ -31,6 +31,7 @@ class EnumCatalogTest {
     void readsEveryProjectEnum() {
         Map<String, List<String>> values = catalog.values();
         assertEquals(names(Project.ProjectStatus.values()), values.get("projectStatus"));
+        assertFalse(values.get("projectStatus").contains("ARCHIVED"));
         assertEquals(names(Project.DataCompletionStatus.values()), values.get("dataCompletionStatus"));
         assertEquals(names(Project.SourceType.values()), values.get("projectSourceType"));
     }

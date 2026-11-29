@@ -227,7 +227,6 @@ public interface ProjectRepository extends JpaRepository<Project, UUID> {
            WHERE p.organizationId = :organizationId
              AND p.discardedAt IS NULL
              AND p.isLatestVersion = true
-             AND p.status <> com.centralArchiveSystem.Archive.project.project.Project.ProjectStatus.ARCHIVED
            """)
     long countActiveProjectsByOrganizationId(@Param("organizationId") UUID organizationId);
 

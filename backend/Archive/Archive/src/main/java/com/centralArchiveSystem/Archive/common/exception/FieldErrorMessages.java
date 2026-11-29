@@ -203,7 +203,7 @@ public final class FieldErrorMessages {
             Map.entry("DataCompletionStatus", "COMPLETE أو INCOMPLETE"),
             Map.entry("ProjectSourceType", "MANUAL أو BRANCH_PACKAGE أو MIGRATION"),
             Map.entry("ProjectStatus",
-                    "DRAFT أو IMPORTED أو UNDER_REVIEW أو NEEDS_CORRECTION أو REJECTED أو APPROVED أو ARCHIVED"),
+                    "DRAFT أو IMPORTED أو UNDER_REVIEW أو NEEDS_CORRECTION أو REJECTED أو APPROVED"),
             Map.entry("MigrationSourceType", "POSTGRESQL أو LEGACY_DB"),
             Map.entry("MigrationBatchStatus", "PLANNED أو RUNNING أو SUCCESS أو FAILED أو PARTIAL"));
 
@@ -290,7 +290,7 @@ public final class FieldErrorMessages {
             "organizations_type_check", "COMPANY أو FACTORY أو LINE أو DEPARTMENT",
             "users_status_check", "ACTIVE أو DISABLED أو LOCKED",
             "chk_projects_status",
-            "DRAFT أو IMPORTED أو UNDER_REVIEW أو NEEDS_CORRECTION أو REJECTED أو APPROVED أو ARCHIVED",
+            "DRAFT أو IMPORTED أو UNDER_REVIEW أو NEEDS_CORRECTION أو REJECTED أو APPROVED",
             "projects_source_type_check", "MANUAL أو BRANCH_PACKAGE أو MIGRATION");
 
     /**

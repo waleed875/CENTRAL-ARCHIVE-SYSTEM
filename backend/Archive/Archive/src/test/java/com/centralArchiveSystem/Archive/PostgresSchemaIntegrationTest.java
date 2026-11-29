@@ -43,6 +43,22 @@ class PostgresSchemaIntegrationTest {
     }
 
     @Test
+    void projectStatusMigrationRemovesArchivedAndKeepsApprovedState() {
+        Integer migrationCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '39' AND success = true",
+                Integer.class);
+        assertEquals(1, migrationCount);
+
+        String statusConstraint = jdbcTemplate.queryForObject(
+                "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'project.projects'::regclass AND conname = 'chk_projects_status'",
+                String.class);
+        assertTrue(statusConstraint.contains("APPROVED"));
+        assertFalse(statusConstraint.contains("ARCHIVED"));
+        assertEquals(0, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM project.projects WHERE status = 'ARCHIVED'", Integer.class));
+    }
+
+    @Test
     void productionSearchIndexesAndPgTrgmExist() {
         Integer extensionCount = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM pg_extension WHERE extname = 'pg_trgm'",

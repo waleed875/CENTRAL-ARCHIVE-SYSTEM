@@ -385,11 +385,9 @@ public class LegacyMigrationService {
             project.setDescription(desc);
             project.setNotes(buildNotes(note, originalYear, year));
             project.setMissingFields(describeMissingFields(row, oldId, year));
-            // IMPORTED, not ARCHIVED. A migrated project is unfinished by definition -- it lands
-            // with missingFields set and INCOMPLETE completion -- and ARCHIVED is the one status
-            // that refuses every write: FileService.requireMutableProject, ProjectService.update
-            // and ProjectMemberService.requireMutableProject all reject it. Stamping ARCHIVED here
-            // therefore locked out the exact corrections the missingFields column exists to ask
+            // A migrated project is unfinished by definition -- it lands with missingFields set
+            // and INCOMPLETE completion -- so it must remain correctable. Stamping it IMPORTED
+            // avoids locking out the exact corrections the missingFields column exists to ask
             // for. Branch-package imports already use IMPORTED for the same "arrived, not yet
             // reviewed" state, and from here the project can be corrected, completed and
             // submitted for review like any other.

@@ -165,8 +165,7 @@ public class Project {
         UNDER_REVIEW("قيد المراجعة"),
         NEEDS_CORRECTION("يحتاج تصحيحاً"),
         REJECTED("مرفوض"),
-        APPROVED("معتمد"),
-        ARCHIVED("مؤرشف");
+        APPROVED("معتمد");
 
         private final String label;
 

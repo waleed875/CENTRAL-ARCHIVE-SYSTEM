@@ -133,8 +133,7 @@ public class ProjectMemberService {
 
         if (project.getStatus() == Project.ProjectStatus.UNDER_REVIEW
                 || project.getStatus() == Project.ProjectStatus.REJECTED
-                || project.getStatus() == Project.ProjectStatus.APPROVED
-                || project.getStatus() == Project.ProjectStatus.ARCHIVED) {
+                || project.getStatus() == Project.ProjectStatus.APPROVED) {
             throw new BusinessRuleException(
                     "لا يمكن تعديل أعضاء المشروع في حالة " + project.getStatus().describe()
                             + ". أضف الأعضاء قبل إرسال المشروع للمراجعة");

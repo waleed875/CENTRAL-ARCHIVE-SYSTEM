@@ -21,7 +21,6 @@ public record DataEntryProductivityResponse(
             long draftsAndCorrections,
             long underReview,
             long approved,
-            long archived,
             long other
     ) {}
 }
