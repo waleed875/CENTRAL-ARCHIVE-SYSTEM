@@ -554,10 +554,8 @@ public class ExportService {
     }
 
     private String packageEntryPath(Project project, FileEntity file) {
-        String safeName = file.getOriginalName() != null
-                ? file.getOriginalName().replaceAll("[^A-Za-z0-9._-]", "_")
-                : "file";
-        return "files/" + project.getId() + "/" + file.getId() + "-" + safeName;
+        return "files/" + project.getId() + "/" + file.getId() + "/"
+                + ExportFileName.leaf(file.getOriginalName());
     }
 
     private UUID optionalUuid(JsonNode node, String field) {

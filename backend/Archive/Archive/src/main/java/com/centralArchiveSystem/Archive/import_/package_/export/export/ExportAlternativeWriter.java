@@ -24,11 +24,13 @@ import java.security.MessageDigest;
 import java.text.Bidi;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -86,6 +88,7 @@ public class ExportAlternativeWriter {
             for (JsonNode project : manifest.path("projects")) {
                 UUID projectId = UUID.fromString(project.path("project_id").asText());
                 int version = project.path("version_no").asInt(1);
+                Set<String> usedNames = new HashSet<>();
                 for (JsonNode file : project.path("files")) {
                     UUID fileId = UUID.fromString(file.path("file_id").asText());
                     FileEntity entity = files.findById(fileId)
@@ -93,9 +96,13 @@ public class ExportAlternativeWriter {
                             .filter(source -> source.getDeletedAt() == null)
                             .filter(source -> "ACTIVE".equalsIgnoreCase(source.getStatus()))
                             .orElseThrow(() -> new IllegalStateException("Source export file disappeared"));
-                    String name = safeName(file.path("original_name").asText("document"));
-                    String entry = "projects/" + projectId + "/version-" + version + "/"
-                            + fileId + "-" + name;
+                    String name = ExportFileName.leaf(file.path("original_name").asText(null));
+                    String projectDirectory = "projects/" + projectId + "/";
+                    String versionDirectory = "version-" + version + "/";
+                    String entry = projectDirectory + versionDirectory + name;
+                    if (!usedNames.add(ExportFileName.comparisonKey(name))) {
+                        entry = projectDirectory + "duplicates/" + versionDirectory + fileId + "/" + name;
+                    }
                     zip.putNextEntry(new ZipEntry(entry));
                     MessageDigest digest = MessageDigest.getInstance("SHA-256");
                     long size = 0;
@@ -124,13 +131,6 @@ public class ExportAlternativeWriter {
         String text = value == null ? "" : value;
         if (text.matches("^\\s*[=+@\\-\\t\\r].*")) text = "'" + text;
         return "\"" + text.replace("\"", "\"\"") + "\"";
-    }
-
-    private static String safeName(String value) {
-        String sanitized = value.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_")
-                .replaceAll("^\\.+", "_");
-        if (sanitized.isEmpty()) sanitized = "document";
-        return sanitized.substring(0, Math.min(sanitized.length(), 120));
     }
 
     /**

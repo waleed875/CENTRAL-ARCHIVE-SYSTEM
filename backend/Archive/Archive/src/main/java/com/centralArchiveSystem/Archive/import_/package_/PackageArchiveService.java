@@ -98,6 +98,7 @@ public class PackageArchiveService {
                                        String expectedSchemaVersion) throws Exception {
         Map<String, EntryScan> actualEntries = new LinkedHashMap<>();
         byte[] manifestBytes = null;
+        String manifestEntryName = null;
         List<String> errors = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
 
@@ -125,7 +126,9 @@ public class PackageArchiveService {
                     continue;
                 }
 
-                if (isManifestEntry(entryName)) {
+                // Match the manifest selected by inspect(); subsequent names belong to documents.
+                if (manifestEntryName == null && isManifestEntry(entryName)) {
+                    manifestEntryName = entryName;
                     manifestBytes = readLimited(zip, MAX_MANIFEST_BYTES);
                     actualEntries.put(
                             entryName,
@@ -304,7 +307,7 @@ public class PackageArchiveService {
     
             Set<String> expectedEntryNames = new HashSet<>(expectedFiles.keySet());
             for (String actualName : actualEntries.keySet()) {
-                if (!isManifestEntry(actualName) && !expectedEntryNames.contains(actualName)) {
+                if (!actualName.equals(manifestEntryName) && !expectedEntryNames.contains(actualName)) {
                     warnings.add("Unexpected package entry: " + actualName);
                 }
             }

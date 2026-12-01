@@ -45,9 +45,11 @@ class VersionedPackageExportTest {
         Project first = project(UUID.randomUUID(), familyUid, org, 1, null, false);
         Project second = project(UUID.randomUUID(), familyUid, org, 2, first.getId(), true);
         byte[] b1 = "v1-content".getBytes(StandardCharsets.UTF_8);
-        byte[] b2 = "v2-content".getBytes(StandardCharsets.UTF_8);
-        FileEntity file1 = file(first.getId(), b1, "a.txt");
-        FileEntity file2 = file(second.getId(), b2, "b.txt");
+        byte[] b2 = "{\"version\":2}".getBytes(StandardCharsets.UTF_8);
+        FileEntity file1 = file(first.getId(), b1, "تقرير المشروع.txt");
+        FileEntity file2 = file(second.getId(), b2, "manifest.json");
+        file2.setExtension("json");
+        file2.setMimeType("application/json");
 
         when(projects.findById(first.getId())).thenReturn(Optional.of(first));
         when(projects.findById(second.getId())).thenReturn(Optional.of(second));
@@ -96,6 +98,10 @@ class VersionedPackageExportTest {
         assertEquals(first.getId().toString(), secondVersion.path("previous_project_id").asText());
         assertEquals(2, secondVersion.path("version_no").asInt());
         assertTrue(secondVersion.path("is_latest_version").asBoolean());
+        assertEquals("files/" + first.getId() + "/" + file1.getId() + "/تقرير المشروع.txt",
+                firstVersion.at("/files/0/object_key").asText());
+        assertEquals("files/" + second.getId() + "/" + file2.getId() + "/manifest.json",
+                secondVersion.at("/files/0/object_key").asText());
         assertNotNull(packageBytes.get());
 
         PackageArchiveService.Verification verified = archive.verifyContents(
@@ -189,7 +195,7 @@ class VersionedPackageExportTest {
         f.setId(UUID.randomUUID()); f.setProjectId(projectId); f.setCategoryId(UUID.randomUUID());
         f.setConfidentialityLevelId(UUID.randomUUID());
         f.setOriginalName(name); f.setExtension("txt"); f.setMimeType("text/plain");
-        f.setBucketName("test-bucket"); f.setObjectKey("files/" + f.getId() + "/" + name);
+        f.setBucketName("test-bucket"); f.setObjectKey("storage/" + f.getId() + ".bin");
         f.setSizeBytes((long)bytes.length);
         f.setChecksumSha256(java.util.HexFormat.of().formatHex(
                 java.security.MessageDigest.getInstance("SHA-256").digest(bytes)));
