@@ -9,15 +9,19 @@ import com.centralArchiveSystem.Archive.project.file.FileRepository;
 import com.centralArchiveSystem.Archive.project.file.MinioService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.apache.pdfbox.Loader;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -25,7 +29,6 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 import java.util.zip.ZipEntry;
 
@@ -59,7 +62,7 @@ class MultiFormatExportTest {
     }
 
     @Test
-    void zipContainsOriginalFilesAndCsvInventoryWithIntegrity() throws Exception {
+    void zipContainsOriginalFilesAndCsvInventoryWithIntegrity(@TempDir Path temp) throws Exception {
         byte[] bytes = "sample file bytes".getBytes(StandardCharsets.UTF_8);
         UUID projectId = UUID.randomUUID(), fileId = UUID.randomUUID();
         FileEntity entity = new FileEntity();
@@ -74,26 +77,48 @@ class MultiFormatExportTest {
                 .thenAnswer(invocation -> new ByteArrayInputStream(bytes));
         var writer = new ExportAlternativeWriter(files, storage, "");
         JsonNode manifest = manifest(projectId, fileId, bytes);
-        Path output = Files.createTempFile("test-export-", ".zip");
-        try {
-            writer.write("ZIP", output, manifest);
-            boolean csv = false, file = false;
-            try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(output))) {
-                java.util.zip.ZipEntry entry;
-                while ((entry = zip.getNextEntry()) != null) {
-                    if ("inventory.csv".equals(entry.getName())) {
-                        csv = true;
-                        assertTrue(new String(zip.readAllBytes(), StandardCharsets.UTF_8).contains("العنوان"));
-                    } else {
-                        file = true;
-                        assertTrue(entry.getName().contains("version-1/"));
-                        assertArrayEquals(bytes, zip.readAllBytes());
-                    }
-                    zip.closeEntry();
-                }
+        UUID duplicateId = UUID.randomUUID();
+        byte[] otherBytes = "second file bytes".getBytes(StandardCharsets.UTF_8);
+        FileEntity second = new FileEntity();
+        second.setId(duplicateId);
+        second.setProjectId(projectId);
+        second.setBucketName("bucket");
+        second.setObjectKey("test/456.bin");
+        when(files.findById(duplicateId)).thenReturn(Optional.of(second));
+        when(storage.downloadFile("bucket", "test/456.bin"))
+                .thenAnswer(invocation -> new ByteArrayInputStream(otherBytes));
+        ArrayNode documents = (ArrayNode) manifest.at("/projects/0/files");
+        ObjectNode other = documents.get(0).deepCopy();
+        other.put("file_id", duplicateId.toString());
+        other.put("size_bytes", otherBytes.length);
+        other.put("checksum_sha256", HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(otherBytes)));
+        documents.add(other);
+        Path output = temp.resolve("projects.zip");
+        writer.write("ZIP", output, manifest);
+        try (var zip = FileSystems.newFileSystem(output)) {
+            assertTrue(Files.readString(zip.getPath("/inventory.csv")).contains("ملف.txt"));
+            Path version = zip.getPath("/projects/" + projectId + "/version-1");
+            Path copy = zip.getPath("/projects/" + projectId + "/duplicates/version-1/" + duplicateId);
+            for (Path dir : List.of(version, copy)) {
+                Path archivedFile = dir.resolve("ملف.txt");
+                Path extracted = temp.resolve(dir.toString().substring(1)).resolve(archivedFile.getFileName().toString());
+                Files.createDirectories(extracted.getParent());
+                Files.copy(archivedFile, extracted);
+                assertArrayEquals(dir.equals(version) ? bytes : otherBytes, Files.readAllBytes(extracted));
             }
-            assertTrue(csv && file);
-        } finally { Files.deleteIfExists(output); }
+        }
+    }
+
+    @Test
+    void extractsPortableNamesWithoutDamagingArabicOrTheExtension() {
+        assertEquals("مخطط نهائي (٢).pdf", ExportFileName.leaf("مخطط نهائي (٢).pdf"));
+        assertEquals(".._ملف_.txt", ExportFileName.leaf("../ملف?.txt"));
+        assertEquals("_CON.txt", ExportFileName.leaf("CON.txt"));
+        assertEquals("document", ExportFileName.leaf(".."));
+        String limited = ExportFileName.leaf("م".repeat(220) + ".pdf");
+        assertTrue(limited.endsWith(".pdf"));
+        assertTrue(limited.getBytes(StandardCharsets.UTF_8).length <= 255);
+        assertEquals(ExportFileName.comparisonKey("É.TXT"), ExportFileName.comparisonKey("E\u0301.txt"));
     }
 
     @Test
