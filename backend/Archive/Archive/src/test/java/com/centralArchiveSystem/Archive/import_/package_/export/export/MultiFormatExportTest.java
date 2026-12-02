@@ -97,8 +97,8 @@ class MultiFormatExportTest {
         writer.write("ZIP", output, manifest);
         try (var zip = FileSystems.newFileSystem(output)) {
             assertTrue(Files.readString(zip.getPath("/inventory.csv")).contains("ملف.txt"));
-            Path version = zip.getPath("/projects/" + projectId + "/version-1");
-            Path copy = zip.getPath("/projects/" + projectId + "/duplicates/version-1/" + duplicateId);
+            Path version = zip.getPath("/projects/العنوان/version-1");
+            Path copy = zip.getPath("/projects/العنوان/version-1-copy-2");
             for (Path dir : List.of(version, copy)) {
                 Path archivedFile = dir.resolve("ملف.txt");
                 Path extracted = temp.resolve(dir.toString().substring(1)).resolve(archivedFile.getFileName().toString());

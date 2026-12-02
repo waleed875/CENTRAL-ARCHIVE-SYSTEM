@@ -12,14 +12,22 @@ import com.centralArchiveSystem.Archive.project.project.ProjectRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -44,6 +52,8 @@ class VersionedPackageExportTest {
         UUID org = UUID.randomUUID();
         Project first = project(UUID.randomUUID(), familyUid, org, 1, null, false);
         Project second = project(UUID.randomUUID(), familyUid, org, 2, first.getId(), true);
+        first.setName("الاسم السابق");
+        second.setName("تأهيل المبنى");
         byte[] b1 = "v1-content".getBytes(StandardCharsets.UTF_8);
         byte[] b2 = "{\"version\":2}".getBytes(StandardCharsets.UTF_8);
         FileEntity file1 = file(first.getId(), b1, "تقرير المشروع.txt");
@@ -98,9 +108,9 @@ class VersionedPackageExportTest {
         assertEquals(first.getId().toString(), secondVersion.path("previous_project_id").asText());
         assertEquals(2, secondVersion.path("version_no").asInt());
         assertTrue(secondVersion.path("is_latest_version").asBoolean());
-        assertEquals("files/" + first.getId() + "/" + file1.getId() + "/تقرير المشروع.txt",
+        assertEquals("files/تأهيل المبنى/version-1/تقرير المشروع.txt",
                 firstVersion.at("/files/0/object_key").asText());
-        assertEquals("files/" + second.getId() + "/" + file2.getId() + "/manifest.json",
+        assertEquals("files/تأهيل المبنى/version-2/manifest.json",
                 secondVersion.at("/files/0/object_key").asText());
         assertNotNull(packageBytes.get());
 
@@ -113,6 +123,60 @@ class VersionedPackageExportTest {
         assertEquals(2, verified.filesCount());
         verify(clearance, atLeastOnce()).requireReadAccess(first.getConfidentialityLevelId());
         verify(clearance, atLeastOnce()).requireReadAccess(second.getConfidentialityLevelId());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ZIP", "PKG"})
+    void sameTitleAndFilenameKeepSeparateProjects(String format) throws Exception {
+        var projects = mock(ProjectRepository.class);
+        var files = mock(FileRepository.class);
+        var storage = mock(MinioService.class);
+        var exports = mock(ProjectExportRepository.class);
+        var config = new MinioConfig();
+        config.setBucket("test-bucket");
+        var mapper = new ObjectMapper().findAndRegisterModules();
+        var archive = new PackageArchiveService(mapper, "1.0");
+        var service = new ExportService(projects, mock(ProjectMemberRepository.class), files, storage,
+                config, exports, mapper, archive, mock(ConfidentialityAccessService.class), UUID.randomUUID());
+        ReflectionTestUtils.setField(service, "alternativeWriter", new ExportAlternativeWriter(files, storage, ""));
+        var stored = new AtomicReference<byte[]>();
+        when(exports.save(any(ProjectExport.class))).thenAnswer(inv -> inv.getArgument(0));
+        doAnswer(inv -> { stored.set(((InputStream) inv.getArgument(0)).readAllBytes()); return null; })
+                .when(storage).uploadRaw(any(InputStream.class), eq("test-bucket"), anyString(), anyString(), anyLong());
+
+        var ids = new ArrayList<UUID>();
+        for (String code : List.of("A", "B")) {
+            var project = project(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 3, null, true);
+            project.setName("تأهيل المدارس");
+            project.setProjectCode(code);
+            ids.add(project.getId());
+            byte[] bytes = code.getBytes(StandardCharsets.UTF_8);
+            var document = file(project.getId(), bytes, "محضر.txt");
+            when(projects.findById(project.getId())).thenReturn(Optional.of(project));
+            when(files.findByProjectIdAndDeletedAtIsNull(project.getId())).thenReturn(List.of(document));
+            when(files.findById(document.getId())).thenReturn(Optional.of(document));
+            when(storage.downloadFile("test-bucket", document.getObjectKey()))
+                    .thenAnswer(inv -> new ByteArrayInputStream(bytes));
+        }
+        var result = service.createExport(new ExportRequest(ids, "EXACT", null, format, null),
+                UUID.randomUUID(), "test");
+        Map<String, String> entries = new HashMap<>();
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(stored.get()))) {
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null;) {
+                entries.put(entry.getName(), new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
+        String root = format.equals("ZIP") ? "projects/" : "files/";
+        for (String code : List.of("A", "B")) {
+            String path = root + "تأهيل المدارس (" + code + ")/version-3/محضر.txt";
+            assertEquals(code, entries.get(path));
+            if (format.equals("ZIP")) assertTrue(entries.get("inventory.csv").contains(path));
+        }
+        if (format.equals("PKG")) {
+            var verified = archive.verifyContents(new ByteArrayInputStream(stored.get()), result.getManifestHash(), "1.0");
+            assertTrue(verified.errors().isEmpty(), verified.errors().toString());
+            assertEquals(2, verified.filesCount());
+        }
     }
 
     @Test

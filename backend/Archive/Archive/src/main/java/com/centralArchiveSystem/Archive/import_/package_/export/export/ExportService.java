@@ -180,6 +180,7 @@ public class ExportService {
                                       UUID exportedBy,
                                       String sourceUsername) {
         List<Project> selectedProjects = resolveProjects(request);
+        ExportLayout layout = ExportLayout.forProjects(selectedProjects);
         boolean withVersions = request.allVersions();
         String schemaVersion = withVersions ? VERSIONED_SCHEMA_VERSION : SCHEMA_VERSION;
         UUID packageUuid = UUID.randomUUID();
@@ -244,6 +245,7 @@ public class ExportService {
                 putNullable(memberNode, "notes", member.getNotes());
             }
 
+            ExportLayout.VersionFiles versionFiles = layout.files(projectId.toString());
             ArrayNode filesNode = projectNode.putArray("files");
             for (FileEntity file : fileRepository.findByProjectIdAndDeletedAtIsNull(projectId)) {
                 if (!"ACTIVE".equalsIgnoreCase(file.getStatus())) continue;
@@ -254,7 +256,7 @@ public class ExportService {
                     checksum = calculateStoredFileChecksum(file);
                 }
 
-                String packageEntryPath = packageEntryPath(project, file);
+                String packageEntryPath = "files/" + versionFiles.next(file.getOriginalName());
 
                 ObjectNode fileNode = filesNode.addObject();
                 fileNode.put("project_id", project.getId().toString());
@@ -328,7 +330,7 @@ public class ExportService {
                 writePackage(tempPackage, manifestBytes, projectsNode);
             } else {
                 if (alternativeWriter == null) throw new IllegalStateException("Export report writer is not configured");
-                alternativeWriter.write(format, tempPackage, manifest);
+                alternativeWriter.write(format, tempPackage, manifest, layout);
             }
 
             String packageHash;
@@ -551,11 +553,6 @@ public class ExportService {
         } catch (Exception e) {
             throw new RuntimeException("Failed to calculate checksum for file " + file.getId(), e);
         }
-    }
-
-    private String packageEntryPath(Project project, FileEntity file) {
-        return "files/" + project.getId() + "/" + file.getId() + "/"
-                + ExportFileName.leaf(file.getOriginalName());
     }
 
     private UUID optionalUuid(JsonNode node, String field) {
