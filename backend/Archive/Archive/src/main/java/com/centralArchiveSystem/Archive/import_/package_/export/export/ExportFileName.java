@@ -33,6 +33,12 @@ final class ExportFileName {
         return prefix(name, budget);
     }
 
+    static String withSuffix(String base, String suffix) {
+        // Leave space for both the project title and its distinguishing reference.
+        String ending = bytes(suffix) > 96 ? prefix(suffix, 95) + ")" : suffix;
+        return prefix(base, MAX_BYTES - bytes(ending)) + ending;
+    }
+
     static String comparisonKey(String name) {
         return Normalizer.normalize(name.toUpperCase(Locale.ROOT), Normalizer.Form.NFC);
     }

@@ -24,13 +24,11 @@ import java.security.MessageDigest;
 import java.text.Bidi;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -54,8 +52,12 @@ public class ExportAlternativeWriter {
     }
 
     public void write(String format, Path target, JsonNode manifest) throws Exception {
+        write(format, target, manifest, "ZIP".equals(format) ? ExportLayout.forManifest(manifest.path("projects")) : null);
+    }
+
+    void write(String format, Path target, JsonNode manifest, ExportLayout layout) throws Exception {
         switch (format) {
-            case "ZIP" -> zip(target, manifest);
+            case "ZIP" -> zip(target, manifest, layout);
             case "XLSX" -> excel(target, manifest);
             case "PDF" -> pdf(target, manifest);
             default -> throw new IllegalArgumentException("Unsupported delivery format: " + format);
@@ -66,20 +68,22 @@ public class ExportAlternativeWriter {
      * ZIP contains original documents in separated version directories plus a
      * UTF-8 CSV inventory. It is NOT a .pkg and cannot be used for system import.
      */
-    private void zip(Path target, JsonNode manifest) throws Exception {
+    private void zip(Path target, JsonNode manifest, ExportLayout layout) throws Exception {
         try (OutputStream out = Files.newOutputStream(target);
              ZipOutputStream zip = new ZipOutputStream(out)) {
             zip.putNextEntry(new ZipEntry("inventory.csv"));
-            String header = "\uFEFF" + "Project,Project number,Version,File,Bytes,SHA-256\r\n";
+            String header = "\uFEFF" + "Project,Project number,Version,File,Bytes,SHA-256,Archive path\r\n";
             zip.write(header.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             for (JsonNode project : manifest.path("projects")) {
+                ExportLayout.VersionFiles paths = layout.files(project.path("project_id").asText());
                 for (JsonNode file : project.path("files")) {
+                    String archivePath = "projects/" + paths.next(file.path("original_name").asText(null));
                     String csv = csv(project.path("name").asText()) + ","
                             + csv(project.path("project_number").asText()) + ","
-                            + project.path("version_no").asInt(1) + ","
+                            + paths.version + ","
                             + csv(file.path("original_name").asText()) + ","
                             + file.path("size_bytes").asLong() + ","
-                            + csv(file.path("checksum_sha256").asText()) + "\r\n";
+                            + csv(file.path("checksum_sha256").asText()) + "," + csv(archivePath) + "\r\n";
                     zip.write(csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 }
             }
@@ -87,8 +91,7 @@ public class ExportAlternativeWriter {
 
             for (JsonNode project : manifest.path("projects")) {
                 UUID projectId = UUID.fromString(project.path("project_id").asText());
-                int version = project.path("version_no").asInt(1);
-                Set<String> usedNames = new HashSet<>();
+                ExportLayout.VersionFiles versionFiles = layout.files(projectId.toString());
                 for (JsonNode file : project.path("files")) {
                     UUID fileId = UUID.fromString(file.path("file_id").asText());
                     FileEntity entity = files.findById(fileId)
@@ -96,13 +99,7 @@ public class ExportAlternativeWriter {
                             .filter(source -> source.getDeletedAt() == null)
                             .filter(source -> "ACTIVE".equalsIgnoreCase(source.getStatus()))
                             .orElseThrow(() -> new IllegalStateException("Source export file disappeared"));
-                    String name = ExportFileName.leaf(file.path("original_name").asText(null));
-                    String projectDirectory = "projects/" + projectId + "/";
-                    String versionDirectory = "version-" + version + "/";
-                    String entry = projectDirectory + versionDirectory + name;
-                    if (!usedNames.add(ExportFileName.comparisonKey(name))) {
-                        entry = projectDirectory + "duplicates/" + versionDirectory + fileId + "/" + name;
-                    }
+                    String entry = "projects/" + versionFiles.next(file.path("original_name").asText(null));
                     zip.putNextEntry(new ZipEntry(entry));
                     MessageDigest digest = MessageDigest.getInstance("SHA-256");
                     long size = 0;
