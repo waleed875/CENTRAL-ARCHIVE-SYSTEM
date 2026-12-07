@@ -123,6 +123,7 @@ class ProjectWorkflowHttpE2ETest {
                 {
                   "organizationId":"%s",
                   "projectNumber":"WF-%s",
+                  "projectCode":"ARC-WORKFLOW",
                   "name":"Workflow E2E Project",
                   "year":2026,
                   "description":"initial description",
@@ -253,6 +254,17 @@ class ProjectWorkflowHttpE2ETest {
         assertEquals(Project.ProjectStatus.NEEDS_CORRECTION, reversed.getStatus());
         assertNull(reversed.getApprovedBy());
         assertNull(reversed.getApprovedAt());
+        assertEquals("ARC-WORKFLOW", reversed.getProjectCode());
+
+        mockMvc.perform(patch("/api/v1/projects/{id}", projectId)
+                        .header("Authorization", "Bearer " + entryToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectCode\":\"ARC-CORRECTED\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.projectCode").value("ARC-CORRECTED"))
+                .andExpect(jsonPath("$.data.status").value("NEEDS_CORRECTION"));
+
+        assertEquals("ARC-CORRECTED", projectRepository.findById(projectId).orElseThrow().getProjectCode());
     }
 
     @Test
