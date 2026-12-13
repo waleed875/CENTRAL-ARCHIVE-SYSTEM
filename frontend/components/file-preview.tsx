@@ -1,8 +1,9 @@
 "use client";
 import {useEffect,useState} from "react";
-import {Download,FileWarning,ZoomIn,ZoomOut,RotateCcw,ChevronLeft,ChevronRight} from "lucide-react";
+import {Download,FileWarning,ZoomIn,ZoomOut,RotateCcw} from "lucide-react";
 import {download,api,jsonBody} from "@/lib/api";
 import {MarkdownPreview} from "@/components/markdown-preview";
+import {PdfScrollViewer} from "@/components/pdf-scroll-viewer";
 import {Modal,Loading,Alert} from "@/components/ui";
 import type {ArchiveFile,Project} from "@/lib/types";
 import {sizeLabel} from "@/lib/types";
@@ -35,6 +36,7 @@ function errorForStatus(status:number){
   if(status===404)return "لم يُعثر على الملف أو لم يعد متاحًا";
   if(status===413)return "الملف كبير جدًا للمعاينة";
   if(status===415)return "هذا النوع غير مدعوم للمعاينة";
+  if(status===429)return "خادم معاينة PDF مشغول حاليًا؛ أعد المحاولة";
   if(status===416)return "تعذر طلب نطاق بيانات الملف";
   if(status===422)return "تعذرت قراءة محتوى المستند";
   return "تعذر فتح الملف (HTTP "+status+")";
@@ -83,10 +85,8 @@ export function FilePreview({file,onClose,previewBase,allowDownload=true,project
   const [text,setText]=useState("");
   const [office,setOffice]=useState<OfficePreview|null>(null);
   const [error,setError]=useState("");
-  const [loading,setLoading]=useState(!["unsupported","audio","video","image"].includes(type));
+  const [loading,setLoading]=useState(!["unsupported","audio","video","image","pdf"].includes(type));
   const [zoom,setZoom]=useState(1);
-  const [pdfPage,setPdfPage]=useState(1);
-  const [pdfPages,setPdfPages]=useState(0);
   const [editProject,setEditProject]=useState(false);
   const [savingProject,setSavingProject]=useState(false);
   const [projectError,setProjectError]=useState("");
@@ -129,39 +129,6 @@ export function FilePreview({file,onClose,previewBase,allowDownload=true,project
     return ()=>{cancelled=true;controller.abort();if(objectUrl)URL.revokeObjectURL(objectUrl)};
   },[mediaUrl,file.sizeBytes,type]);
 
-  useEffect(()=>{
-    if(type!=="pdf")return;
-    let cancelled=false;
-    let objectUrl="";
-    const controller=new AbortController();
-    setLoading(true);
-    setError("");
-    async function showPdf(){
-      try{
-        const base=mediaUrl+"/pdf";
-        let count=pdfPages;
-        if(!count){
-          const info=await authorizedPreview(base+"/info",controller.signal);
-          const payload=await info.json() as {pageCount:number};
-          if(!Number.isInteger(payload.pageCount)||payload.pageCount<1)throw new Error("بيانات صفحات PDF غير صالحة");
-          count=payload.pageCount;
-          if(!cancelled)setPdfPages(count);
-        }
-        if(pdfPage>count)throw new Error("صفحة PDF المطلوبة غير موجودة");
-        const response=await authorizedPreview(base+"/pages/"+pdfPage,controller.signal);
-        const blob=await response.blob();
-        if(!blob.type.includes("image/png"))throw new Error("خادم المعاينة لم يُرجع صورة PDF صالحة");
-        if(cancelled)return;
-        objectUrl=URL.createObjectURL(blob);
-        setSource(objectUrl);
-      }catch(e){
-        if(!cancelled&&!(e instanceof DOMException&&e.name==="AbortError"))setError(e instanceof Error?e.message:"تعذرت معاينة PDF");
-      }finally{if(!cancelled)setLoading(false)}
-    }
-    void showPdf();
-    return ()=>{cancelled=true;controller.abort();if(objectUrl)URL.revokeObjectURL(objectUrl)};
-  },[type,mediaUrl,pdfPage,pdfPages]);
-
   return <Modal title="معاينة الملف" subtitle={file.originalName+" · "+sizeLabel(file.sizeBytes)} onClose={onClose} wide>
     {project&&<section className="archive-preview-project-tools">
       <div className="chips" style={{justifyContent:"space-between",alignItems:"center"}}><div><strong>بيانات المشروع المرتبط</strong><p className="hint">{project.name} · {project.projectNumber}</p></div><button type="button" className="btn btn-outline btn-sm" onClick={()=>{setProjectForm({name:project.name,projectNumber:project.projectNumber,projectCode:project.projectCode??"",year:String(project.year),executingEntity:project.executingEntity??"",supervisorName:project.supervisorName??"",description:project.description??"",notes:project.notes??"",keywords:project.keywords??"",tableOfContents:project.tableOfContents??"",dataCompletionStatus:project.dataCompletionStatus});setProjectError("");setEditProject(v=>!v)}}>{editProject?"إغلاق التعديل":"تعديل بيانات المشروع"}</button></div>
@@ -179,14 +146,7 @@ export function FilePreview({file,onClose,previewBase,allowDownload=true,project
       type==="office"&&office?<OfficeView data={office}/>:
       type==="markdown"?<MarkdownPreview source={text}/>: 
       type==="text"?<pre dir="auto" className="archive-preview-text">{text||"الملف فارغ"}</pre>:
-      type==="pdf"&&source?<div className="archive-pdf-pages">
-        <div className="archive-pdf-controls">
-          <button type="button" disabled={pdfPage<=1} onClick={()=>{setSource("");setPdfPage(p=>p-1)}} aria-label="الصفحة السابقة"><ChevronRight size={17}/> السابقة</button>
-          <span>صفحة {pdfPage} من {pdfPages}</span>
-          <button type="button" disabled={pdfPage>=pdfPages} onClick={()=>{setSource("");setPdfPage(p=>p+1)}} aria-label="الصفحة التالية">التالية <ChevronLeft size={17}/></button>
-        </div>
-        <img className="archive-pdf-page-image" src={source} alt={"صفحة "+pdfPage+" من "+pdfPages} onError={()=>setError("تعذر عرض صورة صفحة PDF")}/>
-      </div>:
+      type==="pdf"?<PdfScrollViewer key={mediaUrl} base={mediaUrl+"/pdf"} request={authorizedPreview}/>:
       type==="image"?<div className="archive-preview-image-wrap"><div className="archive-preview-zoom">
         <button type="button" onClick={()=>setZoom(v=>Math.max(.25,+(v-.25).toFixed(2)))} aria-label="تصغير الصورة"><ZoomOut size={16}/></button>
         <span>{Math.round(zoom*100)}%</span>
