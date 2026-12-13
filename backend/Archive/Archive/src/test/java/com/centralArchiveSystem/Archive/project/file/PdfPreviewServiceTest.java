@@ -80,6 +80,33 @@ class PdfPreviewServiceTest {
     }
 
     @Test
+    void rejectsPasswordProtectedPdfWith422() throws Exception {
+        byte[] content;
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+            doc.addPage(new PDPage(PDRectangle.A4));
+            var permission = new org.apache.pdfbox.pdmodel.encryption.AccessPermission();
+            var policy = new org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy("owner-password", "user-password", permission);
+            policy.setEncryptionKeyLength(128);
+            doc.protect(policy);
+            doc.save(bytes);
+            content = bytes.toByteArray();
+        }
+        assertEquals(422, assertThrows(ResponseStatusException.class,
+                () -> PdfPreviewService.inspectBytes(content)).getStatusCode().value());
+        assertEquals(422, assertThrows(ResponseStatusException.class,
+                () -> PdfPreviewService.renderPdf(content, 1)).getStatusCode().value());
+    }
+
+    @Test
+    void rejectsDocumentsAbovePageLimitWith422() throws Exception {
+        try (PDDocument doc = new PDDocument()) {
+            for (int i = 0; i <= PdfPreviewService.MAX_PAGES; i++) doc.addPage(new PDPage());
+            assertEquals(422, assertThrows(ResponseStatusException.class,
+                    () -> PdfPreviewService.pageInfo(doc)).getStatusCode().value());
+        }
+    }
+
+    @Test
     void refusesEmptyDocuments() throws Exception {
         try (PDDocument document = new PDDocument()) {
             assertEquals(422, assertThrows(ResponseStatusException.class,

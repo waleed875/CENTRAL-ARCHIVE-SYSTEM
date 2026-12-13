@@ -11,7 +11,8 @@ export function pageWindow(bounds:PageBounds[],top:number,bottom:number,count:nu
   function add(page:number){if(page>=1&&page<=count&&pages.size<PDF_CACHE_LIMIT)pages.add(page)}
   add(current);
   for(const b of visible)add(b.page);
-  add(current+1);add(current-1);add(current+2);add(current-2);
+  // Each page requires a complete server-side PDF staging operation. Only prefetch immediate neighbors.
+  add(current+1);add(current-1);
   return {current,pages:[...pages]};
 }
 export function parsePage(value:string,count:number){
