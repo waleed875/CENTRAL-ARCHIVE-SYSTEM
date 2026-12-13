@@ -1,9 +1,6 @@
 import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
-  // HTTP compression can remove Content-Length on streamed PDF responses,
-  // disabling PDF.js byte-range mode even when the upstream supports it.
-  compress: false,
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "2mb" } },

@@ -38,12 +38,13 @@ export async function makeLargePdfFixture(){
     await write("trailer\n<< /Size 507 /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
   }catch(e){await handle.close();await rm(directory,{recursive:true,force:true});throw e}
   await handle.close();
-  const size=position;let ranged=0,bytesRead=0;
+  const size=position;let ranged=0,bytesRead=0,fullRequests=0;
   return {
     size,
-    stats:()=>({ranged,bytesRead}),
+    stats:()=>({ranged,bytesRead,fullRequests}),
     serve(req,res){
       const range=req.headers.range;
+      if(!range){fullRequests++;res.writeHead(400);res.end("Expected explicit byte range");return;}
       let start=0,end=size-1;
       if(range){
         const m=/^bytes=(\d+)-(\d*)$/.exec(range);
@@ -99,17 +100,15 @@ export async function checkLargePdfInBrowser(frontend,fixture){
     await frame.locator('.page[data-page-number="1"] .textLayer').getByText("Archive large PDF",{exact:true}).waitFor({timeout:60000});
     const options=await frame.locator("body").evaluate(()=>({disableRange:window.PDFViewerApplicationOptions.get("disableRange"),disableStream:window.PDFViewerApplicationOptions.get("disableStream"),disableAutoFetch:window.PDFViewerApplicationOptions.get("disableAutoFetch")}));
     assert.deepEqual(options,{disableRange:false,disableStream:true,disableAutoFetch:true});
-    const initial=pdfResponses.find(r=>r.status===200&&!r.range);
-    assert.ok(initial,"Missing initial PDF response");
-    assert.equal(initial.length,String(fixture.size));
-    assert.equal(initial.acceptRanges,"bytes");
-    assert.equal(initial.encoding,"identity");
+    assert.ok(pdfResponses.some(r=>r.status===206&&r.range==="bytes=0-0"),"Missing range size probe");
+    assert.ok(pdfResponses.every(r=>r.status===206&&r.range&&r.encoding==="identity"),"Unexpected full or encoded PDF response");
     const input=frame.locator("#pageNumber");
     await input.fill("501");await input.press("Enter");
     await frame.locator('.page[data-page-number="501"] .textLayer').getByText("Archive large PDF",{exact:true}).waitFor({timeout:60000});
     const stats=fixture.stats();
     assert.ok(fixture.size>512*1024*1024);
-    assert.ok(stats.ranged>0,"PDF.js did not issue a range request");
+    assert.ok(stats.ranged>1,"PDF.js did not issue data range requests");
+    assert.equal(stats.fullRequests,0,"PDF.js attempted a full-file request");
     assert.ok(stats.bytesRead<fixture.size/4,"PDF.js fetched too much of the sparse fixture: "+JSON.stringify(stats));
     console.log("Browser smoke: first and 501st pages rendered; file size="+fixture.size+"; ranges="+stats.ranged+"; streamed bytes="+stats.bytesRead);
   }finally{await browser.close()}
