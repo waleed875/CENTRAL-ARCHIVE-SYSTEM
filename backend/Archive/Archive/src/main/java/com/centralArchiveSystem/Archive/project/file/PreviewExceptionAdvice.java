@@ -78,7 +78,7 @@ public class PreviewExceptionAdvice {
                 .headers(ex.getHeaders())
                 .contentType(MediaType.APPLICATION_JSON)
                 .cacheControl(CacheControl.noStore());
-        if (status == 429 && !ex.getHeaders().containsKey(HttpHeaders.RETRY_AFTER)) {
+        if (status == 429 && ex.getHeaders().getFirst(HttpHeaders.RETRY_AFTER) == null) {
             response.header(HttpHeaders.RETRY_AFTER, "1");
         }
         String code = "PREVIEW_HTTP_" + status;
