@@ -57,6 +57,7 @@ await new Promise(resolve=>mock.listen(0,"127.0.0.1",resolve));
 const backend="http://127.0.0.1:"+mock.address().port;
 const frontend="http://127.0.0.1:3105";
 await cp("public",".next/standalone/public",{recursive:true});
+await cp(".next/static",".next/standalone/.next/static",{recursive:true});
 const next=spawn(process.execPath,[".next/standalone/server.js"],{env:{...process.env,BACKEND_URL:backend,HOSTNAME:"0.0.0.0",PORT:"3105",NODE_ENV:"production"},stdio:["ignore","pipe","pipe"]});
 let logs="";next.stdout.on("data",d=>logs+=d.toString());next.stderr.on("data",d=>logs+=d.toString());
 async function request(path,options={}){
@@ -110,6 +111,9 @@ try{
   assert.equal(range.status,206);
   assert.equal(range.headers.get("content-range"),"bytes 0-0/2147483648");
   assert.equal(range.headers.get("accept-ranges"),"bytes");
+  assert.match(range.headers.get("cache-control")??"",/no-transform/);
+  assert.equal(range.headers.get("content-length"),"1");
+  assert.equal(range.headers.get("content-encoding")??"identity","identity");
   assert.equal(await range.text(),"%");
   assert.equal((await request("/api/backend/api/v1/files/file-1/preview",{headers:{Range:"bytes=0-0"}})).status,401);
   const pdfInfo=await request("/api/backend/api/v1/files/file-1/preview/pdf/info",{headers});

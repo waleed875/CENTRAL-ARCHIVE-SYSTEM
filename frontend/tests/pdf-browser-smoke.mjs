@@ -78,6 +78,14 @@ export async function checkLargePdfInBrowser(frontend,fixture){
     page.on("pageerror",err=>console.error("Browser error:",err.stack??err.message));
     page.on("console",msg=>{if(["error","warning"].includes(msg.type()))console.error("Browser "+msg.type()+":",msg.text())});
     page.on("requestfailed",req=>console.error("Request failed:",new URL(req.url()).pathname,req.failure()?.errorText));
+    const pdfResponses=[];
+    page.on("response",response=>{
+      if(new URL(response.url()).pathname.endsWith("/files/"+largePdfId+"/preview")){
+        const headers=response.headers();
+        const item={status:response.status(),range:response.request().headers().range??null,length:headers["content-length"],acceptRanges:headers["accept-ranges"],encoding:headers["content-encoding"]??"identity"};
+        pdfResponses.push(item);console.log("PDF HTTP:",JSON.stringify(item));
+      }
+    });
     await page.goto(frontend+"/login");
     const url="/api/backend/api/v1/files/"+largePdfId+"/preview";
     await page.evaluate(url=>{
@@ -89,6 +97,13 @@ export async function checkLargePdfInBrowser(frontend,fixture){
     },url);
     const frame=page.frameLocator('iframe[title="PDF browser smoke"]');
     await frame.locator('.page[data-page-number="1"] .textLayer').getByText("Archive large PDF",{exact:true}).waitFor({timeout:60000});
+    const options=await frame.locator("body").evaluate(()=>({disableRange:window.PDFViewerApplicationOptions.get("disableRange"),disableStream:window.PDFViewerApplicationOptions.get("disableStream"),disableAutoFetch:window.PDFViewerApplicationOptions.get("disableAutoFetch")}));
+    assert.deepEqual(options,{disableRange:false,disableStream:true,disableAutoFetch:true});
+    const initial=pdfResponses.find(r=>r.status===200&&!r.range);
+    assert.ok(initial,"Missing initial PDF response");
+    assert.equal(initial.length,String(fixture.size));
+    assert.equal(initial.acceptRanges,"bytes");
+    assert.equal(initial.encoding,"identity");
     const input=frame.locator("#pageNumber");
     await input.fill("501");await input.press("Enter");
     await frame.locator('.page[data-page-number="501"] .textLayer').getByText("Archive large PDF",{exact:true}).waitFor({timeout:60000});
