@@ -232,8 +232,11 @@ class QuarantineHttpIntegrationTest {
                     "SELECT mime_type FROM project.files WHERE id=?", String.class, fileId));
             assertEquals("RELEASE_MANUAL", jdbc.queryForObject(
                     "SELECT decision FROM project.quarantine_reviews WHERE file_id=?", String.class, fileId));
-            mvc.perform(get("/api/v1/files/{id}/download", fileId)
+            var download = mvc.perform(get("/api/v1/files/{id}/download", fileId)
                             .header("Authorization", reader))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.request().asyncStarted())
+                    .andReturn();
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch(download))
                     .andExpect(status().isOk())
                     .andExpect(header().string("Content-Type", "application/octet-stream"))
                     .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString("attachment")))

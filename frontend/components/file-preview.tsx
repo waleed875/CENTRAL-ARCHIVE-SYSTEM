@@ -4,6 +4,7 @@ import {Download,FileWarning,ZoomIn,ZoomOut,RotateCcw} from "lucide-react";
 import {download,api,jsonBody} from "@/lib/api";
 import {MarkdownPreview} from "@/components/markdown-preview";
 import {PdfScrollViewer} from "@/components/pdf-scroll-viewer";
+import {retryPreviewThrottle,previewErrorMessage} from "@/lib/preview-request";
 import {Modal,Loading,Alert} from "@/components/ui";
 import type {ArchiveFile,Project} from "@/lib/types";
 import {sizeLabel} from "@/lib/types";
@@ -39,16 +40,18 @@ function errorForStatus(status:number){
   if(status===429)return "خادم معاينة PDF مشغول حاليًا؛ أعد المحاولة";
   if(status===416)return "تعذر طلب نطاق بيانات الملف";
   if(status===422)return "تعذرت قراءة محتوى المستند";
+  if(status===502||status===503||status===504)return "تعذر الوصول إلى خدمة المعاينة أو مخزن الملفات";
   return "تعذر فتح الملف (HTTP "+status+")";
 }
 async function authorizedPreview(url:string,signal:AbortSignal){
   const request=()=>fetch(url,{credentials:"same-origin",cache:"no-store",signal});
-  let response=await request();
+  const send=()=>url.includes("/pdf/")?retryPreviewThrottle(request,signal):request();
+  let response=await send();
   if(response.status===401){
     const refresh=await fetch("/api/session/refresh",{method:"POST",credentials:"same-origin",signal});
-    if(refresh.ok)response=await request();
+    if(refresh.ok)response=await send();
   }
-  if(!response.ok)throw new Error(errorForStatus(response.status));
+  if(!response.ok)throw new Error(await previewErrorMessage(response,errorForStatus(response.status)));
   return response;
 }
 function OfficeView({data}:{data:OfficePreview}){
