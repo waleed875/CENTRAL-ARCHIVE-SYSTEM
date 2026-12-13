@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import http from "node:http";
+import {cp} from "node:fs/promises";
+import {makeLargePdfFixture,checkLargePdfInBrowser,largePdfId} from "./pdf-browser-smoke.mjs";
+const largeFixture=process.env.PDF_BROWSER_SMOKE==="1"?await makeLargePdfFixture():null;
 import {spawn} from "node:child_process";
 import {setTimeout as sleep} from "node:timers/promises";
 
@@ -35,6 +38,11 @@ const mock=http.createServer(async(req,res)=>{
   if(route==="/api/v1/files/file-1/download"&&req.method==="GET"){
     res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="document.txt"'});res.end("hello archive");return;
   }
+  if(largeFixture&&route==="/api/v1/files/"+largePdfId+"/preview"&&req.method==="GET"){largeFixture.serve(req,res);return;}
+  if(route==="/api/v1/files/file-1/preview"&&req.method==="GET"){
+    assert.equal(req.headers.range,"bytes=0-0");
+    res.writeHead(206,{"Content-Type":"application/pdf","Content-Range":"bytes 0-0/2147483648","Accept-Ranges":"bytes","Content-Length":"1"});res.end("%");return;
+  }
   if(route==="/api/v1/files/file-1/preview/pdf/info"&&req.method==="GET"){
     return json(200,{pageCount:2});
   }
@@ -48,6 +56,8 @@ const mock=http.createServer(async(req,res)=>{
 await new Promise(resolve=>mock.listen(0,"127.0.0.1",resolve));
 const backend="http://127.0.0.1:"+mock.address().port;
 const frontend="http://127.0.0.1:3105";
+await cp("public",".next/standalone/public",{recursive:true});
+await cp(".next/static",".next/standalone/.next/static",{recursive:true});
 const next=spawn(process.execPath,[".next/standalone/server.js"],{env:{...process.env,BACKEND_URL:backend,HOSTNAME:"0.0.0.0",PORT:"3105",NODE_ENV:"production"},stdio:["ignore","pipe","pipe"]});
 let logs="";next.stdout.on("data",d=>logs+=d.toString());next.stderr.on("data",d=>logs+=d.toString());
 async function request(path,options={}){
@@ -90,6 +100,24 @@ try{
   const form=new FormData();form.append("file",new Blob(["hello archive"],{type:"text/plain"}),"document.txt");form.append("metadata",new Blob([JSON.stringify({categoryId:"category-1"})],{type:"application/json"}),"metadata.json");
   const uploaded=await request("/api/backend/api/v1/projects/project-1/files/upload",{method:"POST",headers,body:form});assert.equal(uploaded.status,201,await uploaded.text().catch(()=>""));
   const file=await request("/api/backend/api/v1/files/file-1/download",{headers});assert.equal(file.status,200);assert.equal(await file.text(),"hello archive");assert.match(file.headers.get("content-disposition")??"",/document.txt/);
+  const viewer=await request("/pdfjs/web/viewer.html");
+  assert.equal(viewer.status,200);
+  assert.equal(viewer.headers.get("x-frame-options"),"SAMEORIGIN");
+  assert.match(viewer.headers.get("content-security-policy")??"",/frame-ancestors 'self'/);
+  assert.match(await viewer.text(),/archive-bootstrap\.js/);
+  const worker=await request("/pdfjs/build/pdf.worker.mjs");
+  assert.equal(worker.status,200);await worker.body.cancel();
+  const range=await request("/api/backend/api/v1/files/file-1/preview",{headers:{...headers,Range:"bytes=0-0"}});
+  assert.equal(range.status,206);
+  assert.equal(range.headers.get("content-range"),"bytes 0-0/2147483648");
+  assert.equal(range.headers.get("accept-ranges"),"bytes");
+  assert.match(range.headers.get("cache-control")??"",/no-transform/);
+  console.log("PDF gateway range headers:",JSON.stringify(Object.fromEntries(range.headers)));
+  // Streaming route handlers may omit Content-Length. Verify the actual bytes
+  // and Content-Range instead; the custom transport never needs Content-Length.
+  assert.equal(range.headers.get("content-encoding")??"identity","identity");
+  assert.equal(await range.text(),"%");
+  assert.equal((await request("/api/backend/api/v1/files/file-1/preview",{headers:{Range:"bytes=0-0"}})).status,401);
   const pdfInfo=await request("/api/backend/api/v1/files/file-1/preview/pdf/info",{headers});
   assert.equal(pdfInfo.status,200);
   assert.equal((await pdfInfo.json()).pageCount,2);
@@ -100,8 +128,9 @@ try{
   assert.deepEqual(Array.from(imageBytes.slice(0,4)),[137,80,78,71]);
   const privatePdf=await request("/api/backend/api/v1/files/file-1/preview/pdf/info");
   assert.equal(privatePdf.status,401);
+  if(largeFixture)await checkLargePdfInBrowser(frontend,largeFixture);
   const refreshed=await request("/api/session/refresh",{method:"POST",headers});assert.equal(refreshed.status,200);assert.match(cookies(refreshed),/refreshed-access-token/);
   const loggedOut=await request("/api/session/logout",{method:"POST",headers});assert.equal(loggedOut.status,200);assert.match(loggedOut.headers.get("set-cookie")??"",/archive_access=/);
   console.log("Gateway smoke: localhost/127.0.0.1 login with 0.0.0.0 binding, HttpOnly cookies, auth, projects, 204 no-content delete, CSRF, multipart, download, refresh, logout PASS");
 }catch(e){console.error(logs);throw e}
-finally{next.kill("SIGTERM");await new Promise(resolve=>mock.close(resolve))}
+finally{next.kill("SIGTERM");await new Promise(resolve=>mock.close(resolve));await largeFixture?.dispose()}

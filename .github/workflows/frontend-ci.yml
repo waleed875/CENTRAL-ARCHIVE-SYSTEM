@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   typecheck-build-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: frontend
@@ -45,7 +45,13 @@ jobs:
         run: npm run build
       - name: Docker image build
         run: docker build --tag central-archive-frontend:ci .
-      - name: Backend gateway smoke test
+      - name: Install pinned browser test tooling
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Backend gateway and large PDF browser smoke test
+        env:
+          PDF_BROWSER_SMOKE: "1"
         run: node tests/gateway-smoke.mjs
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high

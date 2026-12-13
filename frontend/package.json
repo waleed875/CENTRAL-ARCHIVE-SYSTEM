@@ -6,7 +6,9 @@
     "dev": "next dev --hostname 0.0.0.0",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prebuild": "node scripts/prepare-pdfjs.mjs",
+    "predev": "node scripts/prepare-pdfjs.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

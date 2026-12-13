@@ -201,3 +201,5 @@
 .archive-pdf-placeholder button{cursor:pointer}
 .archive-pdf-sheet-number{position:absolute;bottom:6px;right:8px;font-size:11px;color:#475569;background:#fffffff0;border:1px solid #dce1e8;border-radius:4px;padding:2px 7px;pointer-events:none}
 @media(max-width:600px){.archive-pdf-scroll{height:52vh}.archive-pdf-controls{padding:6px}.archive-pdf-controls button{padding:6px 8px}.archive-pdf-stack{padding:6px;gap:9px}}
+
+.archive-pdf-range-viewer{display:grid;gap:8px;min-width:0}.archive-pdf-range-viewer iframe{display:block;width:100%;height:65vh;min-height:250px;border:1px solid #d4dce4;border-radius:8px;background:#dfe4ea}.archive-pdf-range-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}

@@ -4,6 +4,7 @@ import {Download,FileWarning,ZoomIn,ZoomOut,RotateCcw} from "lucide-react";
 import {download,api,jsonBody} from "@/lib/api";
 import {MarkdownPreview} from "@/components/markdown-preview";
 import {PdfScrollViewer} from "@/components/pdf-scroll-viewer";
+import {PdfRangeViewer} from "@/components/pdf-range-viewer";
 import {retryPreviewThrottle,previewErrorMessage} from "@/lib/preview-request";
 import {Modal,Loading,Alert} from "@/components/ui";
 import type {ArchiveFile,Project} from "@/lib/types";
@@ -149,7 +150,7 @@ export function FilePreview({file,onClose,previewBase,allowDownload=true,project
       type==="office"&&office?<OfficeView data={office}/>:
       type==="markdown"?<MarkdownPreview source={text}/>: 
       type==="text"?<pre dir="auto" className="archive-preview-text">{text||"الملف فارغ"}</pre>:
-      type==="pdf"?<PdfScrollViewer key={mediaUrl} base={mediaUrl+"/pdf"} request={authorizedPreview}/>:
+      type==="pdf"?(!previewBase&&allowDownload?<PdfRangeViewer key={mediaUrl} url={mediaUrl} fallback={<PdfScrollViewer base={mediaUrl+"/pdf"} request={authorizedPreview}/>}/>:<PdfScrollViewer key={mediaUrl} base={mediaUrl+"/pdf"} request={authorizedPreview}/>):
       type==="image"?<div className="archive-preview-image-wrap"><div className="archive-preview-zoom">
         <button type="button" onClick={()=>setZoom(v=>Math.max(.25,+(v-.25).toFixed(2)))} aria-label="تصغير الصورة"><ZoomOut size={16}/></button>
         <span>{Math.round(zoom*100)}%</span>

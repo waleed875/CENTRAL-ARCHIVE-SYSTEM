@@ -4,3 +4,6 @@ node_modules/
 !.env.example
 *.tsbuildinfo
 .DS_Store
+
+# Generated from a checksum-pinned official release at build time.
+/public/pdfjs/
