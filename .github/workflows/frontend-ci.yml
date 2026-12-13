@@ -39,6 +39,8 @@ jobs:
         run: npm run typecheck
       - name: Markdown preview parser tests
         run: node --experimental-strip-types --test tests/markdown-preview.test.mjs
+      - name: PDF continuous scrolling tests
+        run: node --experimental-strip-types --test tests/pdf-scroll.test.mjs
       - name: Production build
         run: npm run build
       - name: Docker image build
