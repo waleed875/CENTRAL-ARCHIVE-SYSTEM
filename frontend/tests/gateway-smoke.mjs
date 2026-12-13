@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import {cp} from "node:fs/promises";
+import {makeLargePdfFixture,checkLargePdfInBrowser,largePdfId} from "./pdf-browser-smoke.mjs";
+const largeFixture=process.env.PDF_BROWSER_SMOKE==="1"?await makeLargePdfFixture():null;
 import {spawn} from "node:child_process";
 import {setTimeout as sleep} from "node:timers/promises";
 
@@ -36,6 +38,7 @@ const mock=http.createServer(async(req,res)=>{
   if(route==="/api/v1/files/file-1/download"&&req.method==="GET"){
     res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="document.txt"'});res.end("hello archive");return;
   }
+  if(largeFixture&&route==="/api/v1/files/"+largePdfId+"/preview"&&req.method==="GET"){largeFixture.serve(req,res);return;}
   if(route==="/api/v1/files/file-1/preview"&&req.method==="GET"){
     assert.equal(req.headers.range,"bytes=0-0");
     res.writeHead(206,{"Content-Type":"application/pdf","Content-Range":"bytes 0-0/2147483648","Accept-Ranges":"bytes","Content-Length":"1"});res.end("%");return;
@@ -119,8 +122,9 @@ try{
   assert.deepEqual(Array.from(imageBytes.slice(0,4)),[137,80,78,71]);
   const privatePdf=await request("/api/backend/api/v1/files/file-1/preview/pdf/info");
   assert.equal(privatePdf.status,401);
+  if(largeFixture)await checkLargePdfInBrowser(frontend,largeFixture);
   const refreshed=await request("/api/session/refresh",{method:"POST",headers});assert.equal(refreshed.status,200);assert.match(cookies(refreshed),/refreshed-access-token/);
   const loggedOut=await request("/api/session/logout",{method:"POST",headers});assert.equal(loggedOut.status,200);assert.match(loggedOut.headers.get("set-cookie")??"",/archive_access=/);
   console.log("Gateway smoke: localhost/127.0.0.1 login with 0.0.0.0 binding, HttpOnly cookies, auth, projects, 204 no-content delete, CSRF, multipart, download, refresh, logout PASS");
 }catch(e){console.error(logs);throw e}
-finally{next.kill("SIGTERM");await new Promise(resolve=>mock.close(resolve))}
+finally{next.kill("SIGTERM");await new Promise(resolve=>mock.close(resolve));await largeFixture?.dispose()}
