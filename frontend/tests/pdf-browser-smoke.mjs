@@ -75,7 +75,9 @@ export async function checkLargePdfInBrowser(frontend,fixture){
     });
     assert.equal(login.status(),200);
     const page=await context.newPage();
-    page.on("pageerror",err=>console.error("Browser error:",err.message));
+    page.on("pageerror",err=>console.error("Browser error:",err.stack??err.message));
+    page.on("console",msg=>{if(["error","warning"].includes(msg.type()))console.error("Browser "+msg.type()+":",msg.text())});
+    page.on("requestfailed",req=>console.error("Request failed:",new URL(req.url()).pathname,req.failure()?.errorText));
     await page.goto(frontend+"/login");
     const url="/api/backend/api/v1/files/"+largePdfId+"/preview";
     await page.evaluate(url=>{

@@ -5,7 +5,7 @@ import {join,resolve} from "node:path";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 const version="6.5.438";
-const digest="fcbe9ba21d9911843e3502adc178a7f549a524a4055f887bedc942e5490c6ba1";
+const digest="55138aa33b5f1f6f68809895338b947f395f344eb6381d424b2420d6daa6a844";
 const root=fileURLToPath(new URL("../",import.meta.url));
 const output=join(root,"public","pdfjs");
 const bootstrap=await readFile(join(root,"scripts","pdfjs-archive-bootstrap.js"),"utf8");
@@ -23,7 +23,7 @@ try{
   if(process.env.PDFJS_ARCHIVE){
     bytes=await readFile(resolve(process.env.PDFJS_ARCHIVE));
   }else{
-    const url="https://github.com/mozilla/pdf.js/releases/download/v"+version+"/pdfjs-"+version+"-dist.zip";
+    const url="https://github.com/mozilla/pdf.js/releases/download/v"+version+"/pdfjs-"+version+"-legacy-dist.zip";
     const response=await fetch(url,{signal:AbortSignal.timeout(120000)});
     if(!response.ok)throw new Error("PDF.js release download failed: HTTP "+response.status);
     bytes=Buffer.from(await response.arrayBuffer());
