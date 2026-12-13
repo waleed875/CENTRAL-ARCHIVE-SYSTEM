@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import http from "node:http";
+import {cp} from "node:fs/promises";
 import {spawn} from "node:child_process";
 import {setTimeout as sleep} from "node:timers/promises";
 
@@ -35,6 +36,10 @@ const mock=http.createServer(async(req,res)=>{
   if(route==="/api/v1/files/file-1/download"&&req.method==="GET"){
     res.writeHead(200,{"Content-Type":"application/octet-stream","Content-Disposition":'attachment; filename="document.txt"'});res.end("hello archive");return;
   }
+  if(route==="/api/v1/files/file-1/preview"&&req.method==="GET"){
+    assert.equal(req.headers.range,"bytes=0-0");
+    res.writeHead(206,{"Content-Type":"application/pdf","Content-Range":"bytes 0-0/2147483648","Accept-Ranges":"bytes","Content-Length":"1"});res.end("%");return;
+  }
   if(route==="/api/v1/files/file-1/preview/pdf/info"&&req.method==="GET"){
     return json(200,{pageCount:2});
   }
@@ -48,6 +53,7 @@ const mock=http.createServer(async(req,res)=>{
 await new Promise(resolve=>mock.listen(0,"127.0.0.1",resolve));
 const backend="http://127.0.0.1:"+mock.address().port;
 const frontend="http://127.0.0.1:3105";
+await cp("public",".next/standalone/public",{recursive:true});
 const next=spawn(process.execPath,[".next/standalone/server.js"],{env:{...process.env,BACKEND_URL:backend,HOSTNAME:"0.0.0.0",PORT:"3105",NODE_ENV:"production"},stdio:["ignore","pipe","pipe"]});
 let logs="";next.stdout.on("data",d=>logs+=d.toString());next.stderr.on("data",d=>logs+=d.toString());
 async function request(path,options={}){
@@ -90,6 +96,19 @@ try{
   const form=new FormData();form.append("file",new Blob(["hello archive"],{type:"text/plain"}),"document.txt");form.append("metadata",new Blob([JSON.stringify({categoryId:"category-1"})],{type:"application/json"}),"metadata.json");
   const uploaded=await request("/api/backend/api/v1/projects/project-1/files/upload",{method:"POST",headers,body:form});assert.equal(uploaded.status,201,await uploaded.text().catch(()=>""));
   const file=await request("/api/backend/api/v1/files/file-1/download",{headers});assert.equal(file.status,200);assert.equal(await file.text(),"hello archive");assert.match(file.headers.get("content-disposition")??"",/document.txt/);
+  const viewer=await request("/pdfjs/web/viewer.html");
+  assert.equal(viewer.status,200);
+  assert.equal(viewer.headers.get("x-frame-options"),"SAMEORIGIN");
+  assert.match(viewer.headers.get("content-security-policy")??"",/frame-ancestors 'self'/);
+  assert.match(await viewer.text(),/archive-bootstrap\.js/);
+  const worker=await request("/pdfjs/build/pdf.worker.mjs");
+  assert.equal(worker.status,200);await worker.body.cancel();
+  const range=await request("/api/backend/api/v1/files/file-1/preview",{headers:{...headers,Range:"bytes=0-0"}});
+  assert.equal(range.status,206);
+  assert.equal(range.headers.get("content-range"),"bytes 0-0/2147483648");
+  assert.equal(range.headers.get("accept-ranges"),"bytes");
+  assert.equal(await range.text(),"%");
+  assert.equal((await request("/api/backend/api/v1/files/file-1/preview",{headers:{Range:"bytes=0-0"}})).status,401);
   const pdfInfo=await request("/api/backend/api/v1/files/file-1/preview/pdf/info",{headers});
   assert.equal(pdfInfo.status,200);
   assert.equal((await pdfInfo.json()).pageCount,2);

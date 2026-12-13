@@ -111,12 +111,13 @@ public class FilePreviewController {
             headers.setContentType(MediaType.parseMediaType(metadata.mimeType()));
         }
 
-        boolean media = kind == FilePreviewService.Kind.INLINE &&
-                (metadata.mimeType().startsWith("video/") || metadata.mimeType().startsWith("audio/"));
+        boolean rangeCapable = kind == FilePreviewService.Kind.INLINE &&
+                (metadata.mimeType().startsWith("video/") || metadata.mimeType().startsWith("audio/")
+                        || "pdf".equals(FilePreviewService.extension(metadata.originalName())));
         long total = metadata.sizeBytes() != null ? metadata.sizeBytes() : -1L;
-        // Native <video>/<audio> controls request byte ranges for seeking and metadata.
+        // Native media and local PDF.js request authorized byte ranges for incremental reading.
         // Do not honor ranges for text or Office previews.
-        if (media && requestedRange != null && total > 0) {
+        if (rangeCapable && requestedRange != null && total > 0) {
             ByteRange range = parseSingleRange(requestedRange, total);
             InputStream input = files.downloadFileRange(id, range.start(), range.length());
             headers.set(HttpHeaders.ACCEPT_RANGES, "bytes");
@@ -130,7 +131,7 @@ public class FilePreviewController {
         }
 
         InputStream input = files.downloadFile(id);
-        if (media) headers.set(HttpHeaders.ACCEPT_RANGES, "bytes");
+        if (rangeCapable && total > 0) headers.set(HttpHeaders.ACCEPT_RANGES, "bytes");
         if (total >= 0) headers.setContentLength(total);
         StreamingResponseBody body = output -> {
             try (input) { input.transferTo(output); }
