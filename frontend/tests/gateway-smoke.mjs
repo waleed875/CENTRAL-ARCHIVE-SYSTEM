@@ -112,6 +112,7 @@ try{
   assert.equal(range.headers.get("content-range"),"bytes 0-0/2147483648");
   assert.equal(range.headers.get("accept-ranges"),"bytes");
   assert.match(range.headers.get("cache-control")??"",/no-transform/);
+  console.log("PDF gateway range headers:",JSON.stringify(Object.fromEntries(range.headers)));
   assert.equal(range.headers.get("content-length"),"1");
   assert.equal(range.headers.get("content-encoding")??"identity","identity");
   assert.equal(await range.text(),"%");
