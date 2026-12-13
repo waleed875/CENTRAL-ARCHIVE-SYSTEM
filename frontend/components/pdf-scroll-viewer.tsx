@@ -10,6 +10,7 @@ type Props={base:string;request:(url:string,signal:AbortSignal)=>Promise<Respons
 export function PdfScrollViewer({base,request}:Props){
   const [count,setCount]=useState(0);
   const [infoError,setInfoError]=useState("");
+  const [infoAttempt,setInfoAttempt]=useState(0);
   const [current,setCurrent]=useState(1);
   const [jump,setJump]=useState("1");
   const [jumpError,setJumpError]=useState("");
@@ -53,7 +54,7 @@ export function PdfScrollViewer({base,request}:Props){
       cache.clear();
       inFlight.current=false;
     };
-  },[base,request]);
+  },[base,request,infoAttempt]);
 
   const measure=useCallback(()=>{
     const root=viewport.current;
@@ -180,7 +181,7 @@ export function PdfScrollViewer({base,request}:Props){
     if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
   }
 
-  if(infoError)return <Alert message={infoError}/>;
+  if(infoError)return <div className="archive-pdf-pages"><Alert message={infoError}/><button type="button" className="btn btn-outline" onClick={()=>{setInfoError("");setInfoAttempt(n=>n+1)}}>إعادة محاولة المعاينة</button></div>;
   if(!count)return <Loading/>;
   return <div className="archive-pdf-pages">
     <div className="archive-pdf-controls">
